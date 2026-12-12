@@ -4010,6 +4010,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 function onTamedInteract(player, w, cfg, itemId, sneaking) {
   if (!w.isValid || !player.isValid) return;
   if (!sneaking && ringInteract(player, w, cfg, itemId)) return;
+  if (!sneaking && rodInteract(player, w, cfg, itemId)) return;
   if (campInteract(player, w, cfg, itemId, sneaking)) return;
 
   if (sneaking) {
@@ -4282,6 +4283,7 @@ function seatNearTent(w, tent) {
 /** @param {import("@minecraft/server").Entity} w @param {number} t */
 function campTick(w, t) {
   if (!isTamed(w)) return;
+  if (fishActive.has(w.id)) return; // pescando: la pesca decide si está sentada
   const campSat = w.getDynamicProperty(CAMP_PROP) === true;
   const manualSit = w.getProperty(SITTING) === true && !campSat; // la sentaste tú
   const owner = ownerOf(w);
@@ -4949,3 +4951,473 @@ system.runInterval(() => {
     }
   }
 }, 1);
+
+// ---------------------------------------------------------------------------
+// PESCA JUNTOS
+//   1. Dale una caña de pescar a tu waifu (clic con la caña en la mano). Se la queda.
+//   2. Lanza tu caña al agua: las que tienen caña y están cerca se sientan a pescar contigo.
+//   3. Compiten entre ellas (llevan la cuenta), se pican y a veces se persiguen de broma.
+//   Prueba: /function waifu_ataques/probar_pesca   y   /scriptevent waifus:pescar
+// ---------------------------------------------------------------------------
+const ROD_PROP = "waifus:cana"; // tiene caña de pescar
+const FISH_PROP = "waifus:pescando"; // está sentada pescando (para levantarla si se recargó el mundo)
+const FISH_RANGE = 18; // distancia máxima entre el anzuelo y la waifu para unirse
+/** Arma de cada una, para devolvérsela al terminar de pescar. @type {Record<string, string>} */
+const WEAPON_OF = {
+  "waifus:arlecchino": "waifu:guadana_carmesi",
+  "waifus:citlali": "waifu:catalizador_estelar",
+  "waifus:columbina": "waifu:catalizador_lunar",
+  "waifus:furina": "waifu:espada_fontaine",
+  "waifus:ganyu": "waifu:arco_escarcha",
+  "waifus:hu_tao": "waifu:baculo_homa",
+  "waifus:kurumi": "waifu:pistola_zafkiel",
+  "waifus:mavuika": "waifu:espadon_solar",
+  "waifus:megumin": "waifu:baston_archimaga",
+  "waifus:mona": "waifu:orbe_astrologico",
+  "waifus:mualani": "waifu:catalizador_tiburon",
+  "waifus:power": "waifu:martillo_sangre",
+  "waifus:raiden": "waifu:espada_musou",
+  "waifus:rias": "waifu:orbe_destruccion",
+  "waifus:sandrone": "waifu:llave_cuerda",
+  "waifus:varesa": "waifu:guanteletes_relampago",
+  "waifus:yae_miko": "waifu:libro_kagura",
+  "waifus:zero_two": "waifu:lanza_strelizia",
+};
+/** @type {[string, number][]} */
+const FISH_LOOT = [
+  ["minecraft:cod", 40],
+  ["minecraft:salmon", 28],
+  ["minecraft:tropical_fish", 10],
+  ["minecraft:pufferfish", 8],
+];
+const FISH_TREASURE = ["minecraft:nautilus_shell", "minecraft:name_tag", "minecraft:saddle", "minecraft:emerald", "minecraft:experience_bottle"];
+const FISH_NAMES = {
+  "minecraft:cod": "un bacalao",
+  "minecraft:salmon": "un salmón",
+  "minecraft:tropical_fish": "un pez tropical",
+  "minecraft:pufferfish": "un pez globo",
+  "minecraft:nautilus_shell": "una concha de nautilo ✨",
+  "minecraft:name_tag": "una etiqueta ✨",
+  "minecraft:saddle": "una montura ✨",
+  "minecraft:emerald": "una esmeralda ✨",
+  "minecraft:experience_bottle": "una botella de experiencia ✨",
+};
+/** Lo que dice cada una al sacar algo. @type {Record<string, string[]>} */
+const FISH_LINES = {
+  "waifus:megumin": ["¡Pesqué! ...¿Y si explotamos el lago para sacar más? No, ¿verdad?", "¡Mira, mira! ¡Cena para esta noche!"],
+  "waifus:raiden": ["Paciencia... hasta la eternidad espera su pesca.", "Un pez. Lo guardaré para ti."],
+  "waifus:furina": ["¡Y el público enloquece! ¡La gran pescadora de Fontaine!", "¡Acto único: el pez que salta del agua!"],
+  "waifus:zero_two": ["Darling, ¡mira lo que atrapé! ¿Me das un beso de premio?", "Hehe, pesco mejor que tú, Darling."],
+  "waifus:rias": ["Un demonio también tiene paciencia... y buena puntería.", "Para ti, mi querido. Con cariño."],
+  "waifus:kurumi": ["Ara ara~ el tiempo vuela cuando pescamos juntos.", "Este pez es todo tuyo, cariño."],
+  "waifus:power": ["¡¡POR FIN!! ¡Soy la mejor pescadora del mundo, jajaja!", "¡Mío! ...bueno, tuyo. ¡Pero lo pesqué yo!"],
+  "waifus:hu_tao": ["¡Hehe! Un pez para el almuerzo de la funeraria.", "¡Atrapado! ...¿Quieres un poema sobre él?"],
+  "waifus:yae_miko": ["Fufu~ hasta los peces caen en mis trucos.", "Un regalito del lago, pequeño zorrito."],
+  "waifus:mavuika": ["¡A toda velocidad! ¡Pesca de campeona!", "¡Mi flama no espanta a los peces, mira!"],
+  "waifus:arlecchino": ["Es... agradable. Esto de pasar tiempo sin pelear.", "Toma. No lo hice por ti. ...Sí lo hice por ti."],
+  "waifus:ganyu": ["¡Ay! Un pez... ¡es para ti!", "Qué tranquila está el agua... me gusta pescar contigo."],
+  "waifus:columbina": ["El lago canta bajito... y trae un pez.", "Shh... escucha el agua. Mira lo que trajo."],
+  "waifus:mona": ["Las estrellas lo predijeron: ¡este pez era para ti!", "La astrología nunca falla. ¡Pez a la vista!"],
+  "waifus:citlali": ["Itzpapa dice que este pez es de buena suerte.", "Hmm... ¿esto se puede cocinar a la brasa?"],
+  "waifus:mualani": ["¡El mar me adora! ¡Mira qué pescado!", "¡Wuuu! ¡Pesco más rápido que un tiburón!"],
+  "waifus:sandrone": ["Análisis: captura exitosa. Eficiencia aceptable.", "Mis autómatas no pescan así. Yo sí."],
+  "waifus:varesa": ["¡KABLAM! ¡Salto de pez perfecto!", "¡Eso es! ¡Un pez para el campeón!"],
+};
+/** Picardía entre ellas mientras pescan. {a} habla, {b} es la rival, {n} lo que lleva {a}. */
+const RIVAL_LINES = [
+  "¡Llevo {n}! ¿Y tú, {b}? 😏",
+  "{b}, me estás espantando los peces con tu cara.",
+  "Apuesto a que saco el más grande, {b}.",
+  "¡Shh, {b}! Los peces te oyen.",
+  "{b}, ¿eso es una caña o un palito? Jajaja.",
+  "Hoy te gano, {b}. Y mañana también.",
+  "¡Ni lo sueñes, {b}! Este lago es MÍO.",
+  "{b}, pescas como si el agua te debiera dinero.",
+];
+const RIVAL_CATCH = ["¡Toma esa, {b}! ¡Voy ganando!", "¿Lo viste, {b}? Así se pesca.", "¡Ja! {b}, aprende de una profesional."];
+const FIGHT_START = ["¡¡Ese pez era MÍO, {b}!!", "¡{b}, me lanzaste agua! ¡Ven acá!", "¡Me robaste el lugar, {b}! ¡Ahora verás!"];
+const FIGHT_RUN = ["¡Atrápame si puedes! 😜", "¡Jajaja, nunca me alcanzarás!", "¡Aaah! ¡Era broma, era broma!"];
+const FIGHT_END = ["*Se cansan y vuelven a pescar como si nada pasó*", "*Jadean... y se sientan otra vez, mirándose feo*", "*Hacen las paces... por ahora*"];
+
+const fishNext = new Map(); // waifu -> tick de su próxima captura
+const fishActive = new Map(); // waifu -> id del jugador con el que pesca
+const fishSeat = new Map(); // waifu -> { loc } donde se sentó
+const fishScore = new Map(); // waifu -> capturas de esta sesión
+const fishHookSince = new Map(); // jugador -> tick desde que su anzuelo está en el agua
+const fishBanter = new Map(); // jugador -> tick de la próxima picardía
+const fishFightAt = new Map(); // jugador -> tick a partir del cual puede haber otra pelea
+const fighting = new Set(); // waifus persiguiéndose
+
+const fmt = (s, a, b, n) => s.replaceAll("{a}", a).replaceAll("{b}", b).replaceAll("{n}", String(n));
+const hasRod = (w) => w.getDynamicProperty(ROD_PROP) === true;
+
+/** @param {import("@minecraft/server").Entity} w @param {string} item */
+function holdItem(w, item) {
+  try {
+    w.runCommand(`replaceitem entity @s slot.weapon.mainhand 0 ${item}`);
+  } catch {
+    // ignorar
+  }
+}
+
+/** Dar la caña: clic con una caña de pescar en la mano. */
+function rodInteract(player, w, cfg, itemId) {
+  if (itemId !== "minecraft:fishing_rod") return false;
+  if (hasRod(w)) {
+    player.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name}: §fYa tengo mi caña~ ¡Lánzala al agua y vamos a pescar! §b🎣`);
+    return true;
+  }
+  consumeHeld(player);
+  w.setDynamicProperty(ROD_PROP, true);
+  hearts(w, 3);
+  gainAff(w, 3);
+  sound(w.dimension, "random.pop", w.location, 1, 1.2);
+  player.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name}: §f¡Una caña para mí! Cuando pesques, me siento contigo... ¡y te gano! §b🎣`);
+  return true;
+}
+
+function fishWait(w) {
+  const lvl = affLevel(w);
+  let ticks = rnd(700, 1100) * (1 - 0.08 * (lvl - 1));
+  if (hasRing(w)) ticks *= 0.9;
+  if (w.typeId === "waifus:mualani") ticks *= 0.6; // la surfista del mar
+  return Math.round(ticks);
+}
+
+function fishRoll(w) {
+  const lvl = affLevel(w);
+  if (Math.random() < 0.06 + 0.01 * (lvl - 1)) return pick(FISH_TREASURE);
+  let r = Math.random() * FISH_LOOT.reduce((s, x) => s + x[1], 0);
+  for (const [id, wt] of FISH_LOOT) {
+    r -= wt;
+    if (r <= 0) return id;
+  }
+  return FISH_LOOT[0][0];
+}
+
+/** Las que pescan con este jugador (entidades válidas). @param {string} pid */
+function fishersOf(pid) {
+  const list = [];
+  for (const [wid, owner] of fishActive) {
+    if (owner !== pid) continue;
+    const w = world.getEntity(wid);
+    if (w && w.isValid) list.push(w);
+  }
+  return list;
+}
+
+/** Se sienta a pescar. @param {import("@minecraft/server").Entity} w @param {import("@minecraft/server").Player} p @param {import("@minecraft/server").Entity} hook @param {number} t */
+function fishStart(w, p, hook, t) {
+  fishActive.set(w.id, p.id);
+  fishNext.set(w.id, t + fishWait(w));
+  fishScore.set(w.id, 0);
+  campRelease(w);
+  w.triggerEvent("waifus:sit");
+  w.setDynamicProperty(FISH_PROP, true);
+  holdItem(w, "fishing_rod");
+  faceTo(w, hook.location);
+  fishSeat.set(w.id, { ...w.location });
+  gainAff(w, 1);
+  const cfg = WAIFUS[w.typeId];
+  p.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name} §fse sienta a pescar contigo. §b🎣`);
+}
+
+/** Se levanta y vuelve a tomar su arma. @param {import("@minecraft/server").Entity} w */
+function fishStop(w) {
+  fishActive.delete(w.id);
+  fishNext.delete(w.id);
+  fishSeat.delete(w.id);
+  fighting.delete(w.id);
+  if (!w.isValid) return;
+  w.setDynamicProperty(FISH_PROP, false);
+  if (w.getProperty(SITTING) === true) w.triggerEvent("waifus:stand");
+  holdItem(w, WEAPON_OF[w.typeId] ?? "air");
+}
+
+/** @param {import("@minecraft/server").Entity} w @param {import("@minecraft/server").Player} owner @param {import("@minecraft/server").Entity} hook */
+function fishCatch(w, owner, hook) {
+  const cfg = WAIFUS[w.typeId];
+  const id = fishRoll(w);
+  const treasure = FISH_TREASURE.includes(id);
+  const count = w.typeId === "waifus:mualani" && !treasure ? 2 : 1;
+  const at = { x: hook.location.x, y: hook.location.y + 0.4, z: hook.location.z };
+  particle(w.dimension, "minecraft:water_splash_particle", at);
+  particle(w.dimension, "minecraft:water_splash_particle", { x: at.x + 0.3, y: at.y, z: at.z });
+  sound(w.dimension, "random.splash", at, 1, 1.1);
+  try {
+    const item = w.dimension.spawnItem(new ItemStack(id, count), at);
+    // El pez sale volando hacia ti.
+    try {
+      item.applyImpulse({ x: (owner.location.x - at.x) * 0.045, y: 0.5, z: (owner.location.z - at.z) * 0.045 });
+    } catch {
+      // sin impulso: cae junto al agua
+    }
+  } catch {
+    return;
+  }
+  gainAff(w, 2);
+  hearts(w, 2);
+  if (treasure) sound(w.dimension, "random.levelup", at, 0.6, 1.6);
+  const n = (fishScore.get(w.id) ?? 0) + count;
+  fishScore.set(w.id, n);
+
+  // Si hay rivales, presume (y a veces la que va perdiendo se enoja y la persigue).
+  const rivals = fishersOf(owner.id).filter((r) => r.id !== w.id && !fighting.has(r.id));
+  let line = pick(FISH_LINES[w.typeId] ?? ["¡Pesqué algo!"]);
+  if (rivals.length > 0) {
+    const rival = pick(rivals);
+    const rcfg = WAIFUS[rival.typeId];
+    if (Math.random() < 0.5) line = fmt(pick(RIVAL_CATCH), cfg.name, rcfg.name, n);
+    const losing = (fishScore.get(rival.id) ?? 0) < n;
+    if (losing && !fighting.has(w.id) && now() >= (fishFightAt.get(owner.id) ?? 0) && Math.random() < 0.3) {
+      system.runTimeout(() => fishFight(rival, w, owner), 50);
+    }
+  }
+  owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name}: §f${line} §b🎣 ${count > 1 ? "2 × " : ""}${FISH_NAMES[id] ?? "algo"} §7(${n})`);
+}
+
+/** Pelea de broma: la que va perdiendo (a) persigue a la otra (b). Nadie sale herida. */
+function fishFight(a, b, owner) {
+  if (!a.isValid || !b.isValid || fighting.has(a.id) || fighting.has(b.id)) return;
+  if (!fishActive.has(a.id) || !fishActive.has(b.id)) return;
+  fishFightAt.set(owner.id, now() + rnd(900, 1600));
+  const ca = WAIFUS[a.typeId];
+  const cb = WAIFUS[b.typeId];
+  const seatA = fishSeat.get(a.id) ?? { ...a.location };
+  const seatB = fishSeat.get(b.id) ?? { ...b.location };
+  fighting.add(a.id);
+  fighting.add(b.id);
+  const T = 140; // 7 segundos
+  const until = now() + T + 10;
+  for (const w of [a, b]) {
+    busyUntil.set(w.id, until);
+    w.triggerEvent("waifus:stand");
+    holdItem(w, "air");
+  }
+  owner.onScreenDisplay.setActionBar(`${ca.color}${ca.name}: §f${fmt(pick(FIGHT_START), ca.name, cb.name, 0)}`);
+  system.runTimeout(() => {
+    if (owner.isValid) owner.onScreenDisplay.setActionBar(`${cb.color}${cb.name}: §f${pick(FIGHT_RUN)}`);
+  }, 50);
+
+  // Corren de ida y vuelta entre sus dos lugares; la que persigue va un poco atrás.
+  const mid = { x: (seatA.x + seatB.x) / 2, y: Math.max(seatA.y, seatB.y), z: (seatA.z + seatB.z) / 2 };
+  let dx = seatB.x - seatA.x;
+  let dz = seatB.z - seatA.z;
+  const len = Math.hypot(dx, dz) || 1;
+  dx /= len;
+  dz /= len;
+  const half = Math.min(4, Math.max(2, len / 2 + 1));
+  const at = (s) => ({ x: mid.x + dx * s, y: mid.y, z: mid.z + dz * s });
+  let tick = 0;
+  const run = system.runInterval(() => {
+    tick++;
+    const done = tick > T || !a.isValid || !b.isValid || !fishActive.has(a.id) || !fishActive.has(b.id);
+    if (done) {
+      system.clearRun(run);
+      fishFightEnd(a, b, seatA, seatB, owner);
+      return;
+    }
+    const phase = tick * 0.06;
+    const sRun = Math.sin(phase) * half;
+    const sChase = Math.sin(phase - 0.7) * half;
+    const pB = at(sRun);
+    const pA = at(sChase);
+    const goingB = Math.cos(phase) >= 0 ? 1 : -1;
+    const goingA = Math.cos(phase - 0.7) >= 0 ? 1 : -1;
+    try {
+      b.teleport(pB, { facingLocation: { x: pB.x + dx * goingB, y: pB.y + 1, z: pB.z + dz * goingB } });
+      a.teleport(pA, { facingLocation: pB });
+    } catch {
+      // ignorar
+    }
+    if (tick % 10 === 0) {
+      particle(a.dimension, "minecraft:villager_angry", { x: pA.x, y: pA.y + 2.2, z: pA.z });
+      particle(b.dimension, "minecraft:basic_smoke_particle", { x: pB.x, y: pB.y + 0.2, z: pB.z });
+    }
+    if (tick % 30 === 0) sound(a.dimension, "random.pop", pA, 0.6, 0.7 + Math.random() * 0.6);
+  }, 1);
+}
+
+function fishFightEnd(a, b, seatA, seatB, owner) {
+  fighting.delete(a.id);
+  fighting.delete(b.id);
+  const hook = owner.isValid ? nearestHook(owner) : undefined;
+  for (const [w, seat] of [
+    [a, seatA],
+    [b, seatB],
+  ]) {
+    if (!w.isValid) continue;
+    busyUntil.set(w.id, 0);
+    if (!fishActive.has(w.id)) {
+      fishStop(w);
+      continue;
+    }
+    try {
+      w.teleport(seat, hook ? { facingLocation: hook.location } : undefined);
+    } catch {
+      // ignorar
+    }
+    w.triggerEvent("waifus:sit");
+    holdItem(w, "fishing_rod");
+  }
+  if (owner.isValid && fishActive.has(a.id)) owner.onScreenDisplay.setActionBar(`§7${pick(FIGHT_END)}`);
+}
+
+/** El anzuelo más cercano al jugador (el juego no dice de quién es cada uno). */
+function nearestHook(p) {
+  let hook;
+  let best = Infinity;
+  for (const h of p.dimension.getEntities({ type: "minecraft:fishing_hook", location: p.location, maxDistance: 40 })) {
+    const d = dist(h.location, p.location);
+    if (d < best) {
+      best = d;
+      hook = h;
+    }
+  }
+  return hook;
+}
+
+/** Fin de la sesión: todas se levantan y se anuncia a la ganadora. @param {import("@minecraft/server").Player} p */
+function fishEnd(p) {
+  const fishers = fishersOf(p.id);
+  for (const [wid, pid] of fishActive) if (pid === p.id) fishActive.delete(wid);
+  if (fishers.length === 0) return;
+  let total = 0;
+  let winner;
+  let top = -1;
+  let tie = false;
+  for (const w of fishers) {
+    const n = fishScore.get(w.id) ?? 0;
+    total += n;
+    if (n > top) {
+      top = n;
+      winner = w;
+      tie = false;
+    } else if (n === top) tie = true;
+    fishScore.delete(w.id);
+    fishStop(w);
+  }
+  if (total === 0) return;
+  if (fishers.length > 1 && winner && !tie) {
+    const cfg = WAIFUS[winner.typeId];
+    p.onScreenDisplay.setActionBar(`§b🎣 Pesca juntos: ${total} capturas. §e🏆 ¡${cfg.color}${cfg.name}§e ganó con ${top}!`);
+    hearts(winner, 4);
+    sound(winner.dimension, "random.levelup", winner.location, 0.7, 1.4);
+  } else {
+    p.onScreenDisplay.setActionBar(`§b🎣 Pesca juntos: ${total} ${total === 1 ? "captura" : "capturas"}. ${tie && fishers.length > 1 ? "§e¡Empate!" : "¡Buen día en el agua!"}`);
+  }
+}
+
+/** @param {import("@minecraft/server").Player} p @param {number} t */
+function fishingForPlayer(p, t) {
+  const hook = nearestHook(p);
+  if (!hook) {
+    fishHookSince.delete(p.id);
+    fishEnd(p);
+    return;
+  }
+  const since = fishHookSince.get(p.id) ?? t;
+  fishHookSince.set(p.id, since);
+  if (t - since < 60) return; // acaba de lanzarla: espera 3 s a que caiga
+
+  const joined = new Set();
+  for (const w of p.dimension.getEntities({ families: ["waifu"], location: hook.location, maxDistance: FISH_RANGE })) {
+    if (!WAIFUS[w.typeId] || !isTamed(w) || ownerOf(w)?.id !== p.id || !hasRod(w)) continue;
+    if (getState(w) === ST_SLEEP || inCombat(w) || campDanger(w)) continue;
+    const active = fishActive.has(w.id);
+    if (!active && w.getProperty(SITTING) === true && w.getDynamicProperty(FISH_PROP) !== true && w.getDynamicProperty(CAMP_PROP) !== true) continue; // la sentaste tú: te espera
+    joined.add(w.id);
+    if (!active) fishStart(w, p, hook, t);
+    if (fighting.has(w.id)) continue;
+    faceTo(w, hook.location);
+    const left = (fishNext.get(w.id) ?? t) - t;
+    if (left > 0 && left <= 40) particle(w.dimension, "minecraft:water_splash_particle", { x: hook.location.x, y: hook.location.y + 0.2, z: hook.location.z }); // ¡algo pica!
+    if (left <= 0) {
+      fishCatch(w, p, hook);
+      fishNext.set(w.id, t + fishWait(w));
+    }
+  }
+  // Las que se alejaron o entraron en combate dejan de pescar.
+  for (const [wid, pid] of fishActive) {
+    if (pid !== p.id || joined.has(wid) || fighting.has(wid)) continue;
+    const w = world.getEntity(wid);
+    if (w) fishStop(w);
+    else fishActive.delete(wid);
+  }
+
+  // Picardía entre ellas cada 12-20 s.
+  const fishers = fishersOf(p.id).filter((w) => !fighting.has(w.id));
+  if (fishers.length < 2) return;
+  if (!fishBanter.has(p.id)) fishBanter.set(p.id, t + rnd(160, 300));
+  if (t < (fishBanter.get(p.id) ?? 0)) return;
+  fishBanter.set(p.id, t + rnd(240, 400));
+  const a = pick(fishers);
+  const b = pick(fishers.filter((w) => w.id !== a.id));
+  const ca = WAIFUS[a.typeId];
+  p.onScreenDisplay.setActionBar(`${ca.color}${ca.name}: §f${fmt(pick(RIVAL_LINES), ca.name, WAIFUS[b.typeId].name, fishScore.get(a.id) ?? 0)}`);
+  faceTo(a, b.location);
+  // A veces la picardía termina en persecución.
+  if (t >= (fishFightAt.get(p.id) ?? 0) && Math.random() < 0.2) system.runTimeout(() => fishFight(b, a, p), 40);
+}
+
+system.runInterval(() => {
+  const t = now();
+  for (const p of world.getAllPlayers()) {
+    try {
+      fishingForPlayer(p, t);
+    } catch (err) {
+      const key = "pesca" + String(err).split("\n")[0];
+      if (!reported.has(key)) {
+        reported.add(key);
+        console.warn(`[Waifus] Error en la pesca: ${err && err.stack ? err.stack : err}`);
+      }
+    }
+  }
+  // Se quedó "pescando" de una sesión anterior (se recargó el mundo): se levanta.
+  if (t % 200 < 20) {
+    for (const id of ["overworld", "nether", "the_end"]) {
+      for (const w of world.getDimension(id).getEntities({ families: ["waifu"] })) {
+        if (w.getDynamicProperty(FISH_PROP) === true && !fishActive.has(w.id)) fishStop(w);
+      }
+    }
+  }
+}, 20);
+
+// Prueba: /scriptevent waifus:pescar        -> las que están pescando sacan algo en 1 segundo.
+//         /scriptevent waifus:pescar pelea  -> dos de las que pescan se persiguen.
+system.afterEvents.scriptEventReceive.subscribe(({ id, message, sourceEntity }) => {
+  if (id !== "waifus:pescar" || !sourceEntity || sourceEntity.typeId !== "minecraft:player") return;
+  const p = /** @type {import("@minecraft/server").Player} */ (sourceEntity);
+  const fishers = fishersOf(p.id);
+  if (fishers.length === 0) {
+    p.sendMessage("§e[Waifus] Nadie pesca todavía: dales una caña (clic con la caña en la mano), lanza la tuya al agua con ellas a menos de 18 bloques del anzuelo y espera 3 segundos.");
+    return;
+  }
+  if (message.trim() === "pelea") {
+    if (fishers.length < 2) return p.sendMessage("§e[Waifus] Necesitas al menos 2 waifus pescando para una pelea.");
+    fishFightAt.set(p.id, 0);
+    fishFight(fishers[0], fishers[1], p);
+    return;
+  }
+  for (const w of fishers) fishNext.set(w.id, now() + 20);
+  p.sendMessage(`§b[Waifus] ${fishers.length} waifu(s) pescando: sacan algo en 1 segundo.`);
+});
+
+// Con la caña en la mano el juego la lanza en vez de "usarla en la entidad":
+// si estás mirando a tu waifu (a menos de 5 bloques), se la das en lugar de lanzarla.
+world.beforeEvents.itemUse.subscribe((ev) => {
+  if (ev.itemStack.typeId !== "minecraft:fishing_rod") return;
+  const player = ev.source;
+  let w;
+  try {
+    w = player.getEntitiesFromViewDirection({ maxDistance: 5 }).map((h) => h.entity).find((e) => WAIFUS[e.typeId]);
+  } catch {
+    return;
+  }
+  if (!w || !w.hasComponent("minecraft:is_tamed") || hasRod(w)) return; // ya tiene: pescas normal
+  ev.cancel = true;
+  const cfg = WAIFUS[w.typeId];
+  system.run(() => {
+    if (w.isValid && player.isValid) rodInteract(player, w, cfg, "minecraft:fishing_rod");
+  });
+});

@@ -5,3 +5,4 @@ dist/
 Skins/
 node_modules/
 *.log
+video/
