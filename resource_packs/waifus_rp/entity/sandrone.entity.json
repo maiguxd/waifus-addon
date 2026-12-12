@@ -1,0 +1,58 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:sandrone",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/sandrone",
+        "acc": "textures/entity/waifus/acc_sandrone"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim",
+        "acc": "geometry.waifus.acc_sandrone"
+      },
+      "render_controllers": [
+        "controller.render.default",
+        "controller.render.waifus.acc_sandrone"
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#5A4636",
+        "overlay_color": "#D9C7A0"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main",
+          "acc"
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_furina",
+        "skill1": "animation.waifus.san_ordenar",
+        "skill2": "animation.waifus.san_rayo",
+        "skill3": "animation.waifus.san_reparar",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos",
+        "acc": "animation.waifus.acc_sandrone"
+      }
+    }
+  }
+}

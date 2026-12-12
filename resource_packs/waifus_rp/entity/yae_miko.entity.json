@@ -1,0 +1,53 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:yae_miko",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/yae_miko"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#F4A6C6",
+        "overlay_color": "#7A2E5A"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main"
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_megumin",
+        "skill1": "animation.waifus.yae_totem",
+        "skill2": "animation.waifus.yae_tenko",
+        "skill3": "animation.waifus.yae_engano",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos"
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:ganyu",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/ganyu"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#7CB4E6",
+        "overlay_color": "#2E2E4A"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main"
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_aim",
+        "skill1": "animation.waifus.ganyu_tensar",
+        "skill2": "animation.waifus.ganyu_qilin",
+        "skill3": "animation.waifus.ganyu_lluvia",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "waifu:rosa_carmesi",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "waifu_rosa_carmesi",
+      "minecraft:display_name": {
+        "value": "item.waifu.rosa_carmesi.name"
+      },
+      "minecraft:max_stack_size": 64
+    }
+  }
+}

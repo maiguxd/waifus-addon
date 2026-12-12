@@ -1,0 +1,364 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "waifus:power",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "properties": {
+        "waifus:state": {
+          "type": "int",
+          "range": [
+            0,
+            4
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "waifus:sitting": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "waifus:buff": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "waifus:skill": {
+          "type": "int",
+          "range": [
+            0,
+            7
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "waifus:wild": {
+        "minecraft:tameable": {
+          "probability": 0.34,
+          "tame_items": [
+            "waifu:filete_crudo"
+          ],
+          "tame_event": {
+            "event": "waifus:on_tame",
+            "target": "self"
+          }
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "priority": 1
+        },
+        "minecraft:behavior.random_stroll": {
+          "priority": 7,
+          "speed_multiplier": 0.8
+        },
+        "minecraft:despawn": {
+          "despawn_from_distance": {
+            "min_distance": 54,
+            "max_distance": 128
+          }
+        }
+      },
+      "waifus:tamed": {
+        "minecraft:is_tamed": {},
+        "minecraft:tameable": {
+          "probability": 0,
+          "tame_items": [
+            "minecraft:structure_void"
+          ]
+        },
+        "minecraft:interact": {
+          "interactions": [
+            {
+              "interact_text": "action.interact.waifus_mimos",
+              "on_interact": {
+                "filters": {
+                  "test": "is_family",
+                  "subject": "other",
+                  "value": "player"
+                },
+                "event": "waifus:interacted",
+                "target": "self"
+              }
+            }
+          ]
+        }
+      },
+      "waifus:active": {
+        "minecraft:behavior.owner_hurt_by_target": {
+          "priority": 1
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "priority": 1,
+          "entity_types": {
+            "filters": {
+              "test": "is_family",
+              "subject": "other",
+              "operator": "!=",
+              "value": "player"
+            }
+          }
+        },
+        "minecraft:behavior.owner_hurt_target": {
+          "priority": 2
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 3,
+          "must_see": true,
+          "reselect_targets": true,
+          "within_radius": 16,
+          "entity_types": [
+            {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "monster"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "creeper"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "operator": "!=",
+                    "value": "warden"
+                  }
+                ]
+              },
+              "max_dist": 16
+            }
+          ]
+        },
+        "minecraft:behavior.follow_owner": {
+          "priority": 4,
+          "speed_multiplier": 1.2,
+          "start_distance": 8,
+          "stop_distance": 3
+        },
+        "minecraft:behavior.random_stroll": {
+          "priority": 8,
+          "speed_multiplier": 0.7
+        }
+      },
+      "waifus:sitting": {
+        "minecraft:behavior.look_at_player": {
+          "priority": 5,
+          "look_distance": 10
+        }
+      },
+      "waifus:camping": {
+        "minecraft:behavior.move_to_block": {
+          "priority": 3,
+          "search_range": 16,
+          "search_height": 4,
+          "goal_radius": 2.5,
+          "speed_multiplier": 1,
+          "tick_interval": 10,
+          "start_chance": 1,
+          "target_selection_method": "nearest",
+          "target_blocks": [
+            "waifus:carpa"
+          ]
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "waifu",
+          "mob"
+        ]
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 1.8
+      },
+      "minecraft:health": {
+        "value": 400,
+        "max": 400
+      },
+      "minecraft:attack": {
+        "damage": 14
+      },
+      "minecraft:movement": {
+        "value": 0.33
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:navigation.walk": {
+        "can_path_over_water": true,
+        "avoid_damage_blocks": true,
+        "can_pass_doors": true,
+        "can_open_doors": true
+      },
+      "minecraft:jump.static": {},
+      "minecraft:can_climb": {},
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:nameable": {},
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.melee_attack": {
+        "priority": 3,
+        "speed_multiplier": 1.25,
+        "track_target": true
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 9,
+        "look_distance": 8
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 10
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "fall",
+            "deals_damage": "no"
+          },
+          {
+            "on_damage": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "waifu"
+              }
+            },
+            "deals_damage": "no"
+          },
+          {
+            "on_damage": {
+              "filters": {
+                "all_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "player"
+                  },
+                  {
+                    "test": "has_component",
+                    "subject": "self",
+                    "value": "minecraft:is_tamed"
+                  }
+                ]
+              }
+            },
+            "deals_damage": "no"
+          },
+          {
+            "cause": "sonic_boom",
+            "damage_multiplier": 0.4
+          },
+          {
+            "on_damage": {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "value": "warden"
+              }
+            },
+            "damage_multiplier": 0.5
+          },
+          {
+            "cause": "all",
+            "damage_multiplier": 0.75
+          }
+        ]
+      },
+      "minecraft:equipment": {
+        "table": "loot_tables/equipment/power.json",
+        "slot_drop_chance": [
+          {
+            "slot": "slot.weapon.mainhand",
+            "drop_chance": 0
+          }
+        ]
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "waifus:wild"
+          ]
+        }
+      },
+      "waifus:on_tame": {
+        "remove": {
+          "component_groups": [
+            "waifus:wild"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "waifus:tamed",
+            "waifus:active"
+          ]
+        }
+      },
+      "waifus:sit": {
+        "remove": {
+          "component_groups": [
+            "waifus:active"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "waifus:sitting"
+          ]
+        },
+        "set_property": {
+          "waifus:sitting": true
+        }
+      },
+      "waifus:stand": {
+        "remove": {
+          "component_groups": [
+            "waifus:sitting"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "waifus:active"
+          ]
+        },
+        "set_property": {
+          "waifus:sitting": false
+        }
+      },
+      "waifus:interacted": {},
+      "waifus:acampar": {
+        "add": {
+          "component_groups": [
+            "waifus:camping"
+          ]
+        }
+      },
+      "waifus:desacampar": {
+        "remove": {
+          "component_groups": [
+            "waifus:camping"
+          ]
+        }
+      }
+    }
+  }
+}

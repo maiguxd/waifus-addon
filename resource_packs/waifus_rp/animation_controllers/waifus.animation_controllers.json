@@ -1,0 +1,131 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.waifus.main": {
+      "initial_state": "default",
+      "states": {
+        "default": {
+          "animations": [
+            "idle",
+            {
+              "walk": "v.walk > 0.01"
+            },
+            {
+              "attack": "v.attack_time > 0.0"
+            }
+          ],
+          "transitions": [
+            {
+              "dormir": "q.property('waifus:state') == 4"
+            },
+            {
+              "exhausted": "q.property('waifus:state') == 3"
+            },
+            {
+              "cast": "q.property('waifus:state') == 2"
+            },
+            {
+              "pet": "q.property('waifus:state') == 1"
+            },
+            {
+              "sit": "q.property('waifus:sitting')"
+            }
+          ],
+          "blend_transition": 0.2
+        },
+        "sit": {
+          "animations": [
+            "sit"
+          ],
+          "transitions": [
+            {
+              "dormir": "q.property('waifus:state') == 4"
+            },
+            {
+              "pet": "q.property('waifus:state') == 1"
+            },
+            {
+              "default": "!q.property('waifus:sitting')"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "pet": {
+          "animations": [
+            {
+              "pet": "q.property('waifus:skill') < 6"
+            },
+            {
+              "celos": "q.property('waifus:skill') == 6"
+            },
+            {
+              "abrazo": "q.property('waifus:skill') == 7"
+            },
+            {
+              "sit": "q.property('waifus:sitting')"
+            }
+          ],
+          "transitions": [
+            {
+              "dormir": "q.property('waifus:state') == 4"
+            },
+            {
+              "default": "q.property('waifus:state') != 1"
+            }
+          ],
+          "blend_transition": 0.2
+        },
+        "cast": {
+          "animations": [
+            {
+              "cast": "q.property('waifus:skill') == 0"
+            },
+            {
+              "skill1": "q.property('waifus:skill') == 1"
+            },
+            {
+              "skill2": "q.property('waifus:skill') == 2"
+            },
+            {
+              "skill3": "q.property('waifus:skill') == 3"
+            }
+          ],
+          "transitions": [
+            {
+              "dormir": "q.property('waifus:state') == 4"
+            },
+            {
+              "default": "q.property('waifus:state') != 2"
+            }
+          ],
+          "blend_transition": 0.15
+        },
+        "exhausted": {
+          "animations": [
+            "exhausted"
+          ],
+          "transitions": [
+            {
+              "dormir": "q.property('waifus:state') == 4"
+            },
+            {
+              "default": "q.property('waifus:state') != 3"
+            }
+          ],
+          "blend_transition": 0.35
+        },
+        "dormir": {
+          "animations": [
+            "dormir"
+          ],
+          "transitions": [
+            {
+              "default": "q.property('waifus:state') != 4"
+            }
+          ],
+          "blend_transition": 0.4
+        }
+      }
+    }
+  }
+}

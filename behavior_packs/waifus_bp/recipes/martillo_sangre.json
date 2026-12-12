@@ -1,0 +1,30 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "waifus:receta_martillo_sangre"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "minecraft:diamond_axe"
+      },
+      {
+        "item": "minecraft:redstone_block"
+      },
+      {
+        "item": "minecraft:iron_block"
+      }
+    ],
+    "result": {
+      "item": "waifu:martillo_sangre"
+    },
+    "unlock": [
+      {
+        "item": "minecraft:diamond_axe"
+      }
+    ]
+  }
+}

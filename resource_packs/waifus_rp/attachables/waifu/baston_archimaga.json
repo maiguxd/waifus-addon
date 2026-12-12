@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "waifu:baston_archimaga",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/waifu/modelos/baston_archimaga",
+        "enchanted": "textures/misc/enchanted_item_glint"
+      },
+      "geometry": {
+        "default": "geometry.waifu.baston_archimaga"
+      },
+      "animations": {
+        "primera_persona": "animation.waifu.baston_archimaga.primera_persona",
+        "tercera_persona": "animation.waifu.baston_archimaga.tercera_persona"
+      },
+      "scripts": {
+        "animate": [
+          {
+            "primera_persona": "c.is_first_person"
+          },
+          {
+            "tercera_persona": "!c.is_first_person"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.item_default"
+      ]
+    }
+  }
+}

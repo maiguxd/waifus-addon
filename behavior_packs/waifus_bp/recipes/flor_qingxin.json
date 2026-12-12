@@ -1,0 +1,27 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "waifus:receta_flor_qingxin"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "minecraft:lily_of_the_valley"
+      },
+      {
+        "item": "minecraft:snowball"
+      }
+    ],
+    "result": {
+      "item": "waifu:flor_qingxin"
+    },
+    "unlock": [
+      {
+        "item": "minecraft:lily_of_the_valley"
+      }
+    ]
+  }
+}

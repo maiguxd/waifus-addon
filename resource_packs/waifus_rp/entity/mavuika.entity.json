@@ -1,0 +1,66 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:mavuika",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/mavuika",
+        "mount": "textures/entity/waifus/moto"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim",
+        "mount": "geometry.waifus.moto"
+      },
+      "render_controllers": [
+        "controller.render.default",
+        {
+          "controller.render.waifus.mount": "q.property('waifus:buff')"
+        }
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#B33A1F",
+        "overlay_color": "#F2C14E"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = q.property('waifus:buff') ? 0.0 : math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main",
+          {
+            "buff": "q.property('waifus:buff')"
+          },
+          {
+            "mount": "q.property('waifus:buff')"
+          }
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_raiden",
+        "skill1": "animation.waifus.mav_moto",
+        "skill2": "animation.waifus.mav_corte",
+        "skill3": "animation.waifus.mav_sol",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos",
+        "buff": "animation.waifus.montar_moto",
+        "mount": "animation.waifus.moto.ruedas"
+      }
+    }
+  }
+}

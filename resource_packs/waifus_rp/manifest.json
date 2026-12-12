@@ -1,0 +1,31 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Waifus Add-On (RP)",
+    "description": "Waifus domesticables con poderes: 18 personajes, armas 3D y objetos para domar.",
+    "uuid": "96976820-4ce5-4686-8ca2-1c063cb8dd97",
+    "version": [3, 7, 4],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "c140d036-30d4-4530-9bf4-6c4153dc6b0d",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "eb28e16b-4892-4fc4-ab66-21553828cfa9",
+      "version": [3, 7, 4]
+    }
+  ]
+}

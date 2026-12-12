@@ -1,0 +1,689 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.waifu.baston_archimaga.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.baston_archimaga.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.espada_musou.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.espada_musou.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.espada_fontaine.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.espada_fontaine.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.guadana_carmesi.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.guadana_carmesi.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.catalizador_estelar.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.catalizador_estelar.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.catalizador_lunar.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.catalizador_lunar.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.arco_escarcha.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.arco_escarcha.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.baculo_homa.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.baculo_homa.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.pistola_zafkiel.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.pistola_zafkiel.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.mosquete_zafkiel.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.mosquete_zafkiel.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.espadon_solar.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.espadon_solar.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.orbe_astrologico.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.orbe_astrologico.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.catalizador_tiburon.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.catalizador_tiburon.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.martillo_sangre.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.martillo_sangre.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.orbe_destruccion.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.orbe_destruccion.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.llave_cuerda.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.llave_cuerda.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.guanteletes_relampago.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.guanteletes_relampago.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.libro_kagura.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.libro_kagura.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.lanza_strelizia.primera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    },
+    "animation.waifu.lanza_strelizia.tercera_persona": {
+      "loop": true,
+      "bones": {
+        "waifu_root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1.0
+        }
+      }
+    }
+  }
+}

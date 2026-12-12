@@ -1,0 +1,148 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.waifus.acc_rias": {
+      "loop": true,
+      "bones": {
+        "ala_izq": {
+          "rotation": [
+            0,
+            "-25.0 - math.sin(q.life_time * 420.0) * 30.0",
+            "math.sin(q.life_time * 420.0) * 8.0"
+          ]
+        },
+        "ala_der": {
+          "rotation": [
+            0,
+            "25.0 + math.sin(q.life_time * 420.0) * 30.0",
+            "-math.sin(q.life_time * 420.0) * 8.0"
+          ]
+        }
+      }
+    },
+    "animation.waifus.acc_sandrone": {
+      "loop": true,
+      "bones": {
+        "llave": {
+          "rotation": [
+            0,
+            0,
+            "q.life_time * 120.0"
+          ]
+        }
+      }
+    },
+    "animation.waifus.acc_citlali": {
+      "loop": true,
+      "bones": {
+        "itzpapa": {
+          "position": [
+            0,
+            "math.sin(q.life_time * 160.0) * 0.8",
+            0
+          ],
+          "rotation": [
+            0,
+            "math.sin(q.life_time * 60.0) * 25.0",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.acc_columbina": {
+      "loop": true,
+      "bones": {
+        "palomas": {
+          "rotation": [
+            0,
+            "q.life_time * 80.0",
+            0
+          ]
+        },
+        "paloma1": {
+          "position": [
+            0,
+            "math.sin(q.life_time * 200.0) * 1.2",
+            0
+          ]
+        },
+        "paloma2": {
+          "position": [
+            0,
+            "math.cos(q.life_time * 200.0) * 1.2",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.acc_hu_tao": {
+      "loop": true,
+      "bones": {
+        "boos": {
+          "rotation": [
+            0,
+            "-q.life_time * 70.0",
+            0
+          ]
+        },
+        "boo1": {
+          "position": [
+            0,
+            "math.sin(q.life_time * 150.0) * 1.5",
+            0
+          ]
+        },
+        "boo2": {
+          "position": [
+            0,
+            "math.sin(q.life_time * 150.0 + 90.0) * 1.5",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.acc_mona": {
+      "loop": true,
+      "bones": {
+        "estrellas": {
+          "rotation": [
+            0,
+            "q.life_time * 45.0",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.acc_varesa": {
+      "loop": true,
+      "bones": {
+        "mascara": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(q.life_time * 90.0) * 2.0"
+          ]
+        }
+      }
+    },
+    "animation.waifus.acc_zero_two": {
+      "loop": true,
+      "bones": {
+        "alas_izq": {
+          "rotation": [
+            0,
+            "-20.0 - math.sin(q.life_time * 150.0) * 10.0",
+            0
+          ]
+        },
+        "alas_der": {
+          "rotation": [
+            0,
+            "20.0 + math.sin(q.life_time * 150.0) * 10.0",
+            0
+          ]
+        }
+      }
+    }
+  }
+}

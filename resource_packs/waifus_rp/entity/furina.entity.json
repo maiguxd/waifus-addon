@@ -1,0 +1,53 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:furina",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/furina"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#2B4FA8",
+        "overlay_color": "#E8F1FF"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main"
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_furina",
+        "skill1": "animation.waifus.furina_reverencia",
+        "skill2": "animation.waifus.furina_celebrar",
+        "skill3": "animation.waifus.cast_furina",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos"
+      }
+    }
+  }
+}

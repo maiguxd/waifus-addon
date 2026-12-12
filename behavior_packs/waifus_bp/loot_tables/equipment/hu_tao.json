@@ -1,0 +1,14 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "waifu:baculo_homa",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

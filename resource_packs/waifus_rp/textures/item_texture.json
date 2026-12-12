@@ -1,0 +1,138 @@
+{
+  "resource_pack_name": "waifu_items",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "waifu_baston_archimaga": {
+      "textures": "textures/items/waifu/baston_archimaga"
+    },
+    "waifu_espada_musou": {
+      "textures": "textures/items/waifu/espada_musou"
+    },
+    "waifu_espada_fontaine": {
+      "textures": "textures/items/waifu/espada_fontaine"
+    },
+    "waifu_guadana_carmesi": {
+      "textures": "textures/items/waifu/guadana_carmesi"
+    },
+    "waifu_catalizador_estelar": {
+      "textures": "textures/items/waifu/catalizador_estelar"
+    },
+    "waifu_catalizador_lunar": {
+      "textures": "textures/items/waifu/catalizador_lunar"
+    },
+    "waifu_arco_escarcha": {
+      "textures": "textures/items/waifu/arco_escarcha"
+    },
+    "waifu_baculo_homa": {
+      "textures": "textures/items/waifu/baculo_homa"
+    },
+    "waifu_pistola_zafkiel": {
+      "textures": "textures/items/waifu/pistola_zafkiel"
+    },
+    "waifu_mosquete_zafkiel": {
+      "textures": "textures/items/waifu/mosquete_zafkiel"
+    },
+    "waifu_espadon_solar": {
+      "textures": "textures/items/waifu/espadon_solar"
+    },
+    "waifu_orbe_astrologico": {
+      "textures": "textures/items/waifu/orbe_astrologico"
+    },
+    "waifu_catalizador_tiburon": {
+      "textures": "textures/items/waifu/catalizador_tiburon"
+    },
+    "waifu_martillo_sangre": {
+      "textures": "textures/items/waifu/martillo_sangre"
+    },
+    "waifu_orbe_destruccion": {
+      "textures": "textures/items/waifu/orbe_destruccion"
+    },
+    "waifu_llave_cuerda": {
+      "textures": "textures/items/waifu/llave_cuerda"
+    },
+    "waifu_guanteletes_relampago": {
+      "textures": "textures/items/waifu/guanteletes_relampago"
+    },
+    "waifu_libro_kagura": {
+      "textures": "textures/items/waifu/libro_kagura"
+    },
+    "waifu_lanza_strelizia": {
+      "textures": "textures/items/waifu/lanza_strelizia"
+    },
+    "waifu_pocion_mana": {
+      "textures": "textures/items/waifu/pocion_mana"
+    },
+    "waifu_dango_tricolor": {
+      "textures": "textures/items/waifu/dango_tricolor"
+    },
+    "waifu_macaron_fontaine": {
+      "textures": "textures/items/waifu/macaron_fontaine"
+    },
+    "waifu_rosa_carmesi": {
+      "textures": "textures/items/waifu/rosa_carmesi"
+    },
+    "waifu_craneo_obsidiana": {
+      "textures": "textures/items/waifu/craneo_obsidiana"
+    },
+    "waifu_caja_musical": {
+      "textures": "textures/items/waifu/caja_musical"
+    },
+    "waifu_flor_qingxin": {
+      "textures": "textures/items/waifu/flor_qingxin"
+    },
+    "waifu_tarjeta_funeraria": {
+      "textures": "textures/items/waifu/tarjeta_funeraria"
+    },
+    "waifu_reloj_zafkiel": {
+      "textures": "textures/items/waifu/reloj_zafkiel"
+    },
+    "waifu_brasa_solar": {
+      "textures": "textures/items/waifu/brasa_solar"
+    },
+    "waifu_carta_astral": {
+      "textures": "textures/items/waifu/carta_astral"
+    },
+    "waifu_brocheta_pescado": {
+      "textures": "textures/items/waifu/brocheta_pescado"
+    },
+    "waifu_filete_crudo": {
+      "textures": "textures/items/waifu/filete_crudo"
+    },
+    "waifu_peon_ajedrez": {
+      "textures": "textures/items/waifu/peon_ajedrez"
+    },
+    "waifu_engranaje_dorado": {
+      "textures": "textures/items/waifu/engranaje_dorado"
+    },
+    "waifu_fruta_tropical": {
+      "textures": "textures/items/waifu/fruta_tropical"
+    },
+    "waifu_tofu_frito": {
+      "textures": "textures/items/waifu/tofu_frito"
+    },
+    "waifu_pan_miel": {
+      "textures": "textures/items/waifu/pan_miel"
+    },
+    "waifu_carne_asada": {
+      "textures": "textures/items/waifu/carne_asada"
+    },
+    "waifu_pollo_asado": {
+      "textures": "textures/items/waifu/pollo_asado"
+    },
+    "waifu_pescado_asado": {
+      "textures": "textures/items/waifu/pescado_asado"
+    },
+    "waifu_papas_asadas": {
+      "textures": "textures/items/waifu/papas_asadas"
+    },
+    "waifu_hamburguesa": {
+      "textures": "textures/items/waifu/hamburguesa"
+    },
+    "waifu_brocheta": {
+      "textures": "textures/items/waifu/brocheta"
+    },
+    "waifu_anillo_compromiso": {
+      "textures": "textures/items/waifu/anillo_compromiso"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:sandrone_automata",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/automata"
+      },
+      "geometry": {
+        "default": "geometry.waifus.automata"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          "look",
+          "idle",
+          {
+            "walk": "v.walk > 0.01"
+          },
+          {
+            "attack": "v.attack_time > 0.0"
+          }
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "idle": "animation.waifus.automata.reposo",
+        "walk": "animation.waifus.automata.caminar",
+        "attack": "animation.waifus.automata.golpe"
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:mona_decoy",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/mona"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          "look",
+          "idle",
+          {
+            "walk": "v.walk > 0.01"
+          },
+          {
+            "pose": "1.0"
+          }
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "pose": "animation.waifus.cast_furina"
+      }
+    }
+  }
+}

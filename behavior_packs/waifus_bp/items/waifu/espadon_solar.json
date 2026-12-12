@@ -1,0 +1,30 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "waifu:espadon_solar",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:icon": "waifu_espadon_solar",
+      "minecraft:display_name": {
+        "value": "item.waifu.espadon_solar.name"
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:durability": {
+        "max_durability": 1561
+      },
+      "minecraft:can_destroy_in_creative": false,
+      "minecraft:damage": {
+        "value": 10
+      },
+      "minecraft:enchantable": {
+        "slot": "sword",
+        "value": 14
+      }
+    }
+  }
+}

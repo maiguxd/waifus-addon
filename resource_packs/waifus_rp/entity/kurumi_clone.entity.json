@@ -1,0 +1,41 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:kurumi_clone",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/kurumi"
+      },
+      "geometry": {
+        "default": "geometry.waifus.classic"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          "look",
+          "idle",
+          {
+            "walk": "v.walk > 0.01"
+          },
+          {
+            "pose": "v.attack_time > 0.0"
+          }
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "pose": "animation.waifus.cast_aim"
+      }
+    }
+  }
+}

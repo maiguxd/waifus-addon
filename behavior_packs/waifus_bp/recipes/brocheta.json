@@ -1,0 +1,30 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "waifus:receta_brocheta"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "minecraft:stick"
+      },
+      {
+        "item": "waifu:carne_asada"
+      },
+      {
+        "item": "waifu:papas_asadas"
+      }
+    ],
+    "result": {
+      "item": "waifu:brocheta"
+    },
+    "unlock": [
+      {
+        "item": "waifu:carne_asada"
+      }
+    ]
+  }
+}

@@ -1,0 +1,4835 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.waifus.idle": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "math.sin(q.life_time * 60.0) * 2.0",
+            0,
+            "3.0 + math.cos(q.life_time * 70.0) * 2.0"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-math.sin(q.life_time * 60.0) * 2.0",
+            0,
+            "-3.0 - math.cos(q.life_time * 70.0) * 2.0"
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.sin(q.life_time * 45.0) * 1.5",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.walk": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "math.cos(q.modified_distance_moved * 38.17) * 45.0 * v.walk",
+            0,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-math.cos(q.modified_distance_moved * 38.17) * 45.0 * v.walk",
+            0,
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "-math.cos(q.modified_distance_moved * 38.17) * 50.0 * v.walk",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.cos(q.modified_distance_moved * 38.17) * 50.0 * v.walk",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.attack": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-math.sin(v.attack_time * 180.0) * 110.0",
+            "math.sin(v.attack_time * 180.0) * 20.0",
+            0
+          ]
+        },
+        "waist": {
+          "rotation": [
+            0,
+            "math.sin(v.attack_time * 180.0) * 15.0",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.sit": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            -10,
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            -85,
+            12,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            -85,
+            -12,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -35,
+            0,
+            -6
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -35,
+            0,
+            6
+          ]
+        }
+      }
+    },
+    "animation.waifus.pet": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "head": {
+          "rotation": [
+            "10.0 + math.sin(q.anim_time * 360.0) * 4.0",
+            0,
+            "math.sin(q.anim_time * 180.0) * 14.0"
+          ]
+        },
+        "waist": {
+          "rotation": [
+            0,
+            0,
+            "math.sin(q.anim_time * 180.0) * 3.0"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -40,
+            0,
+            -18
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -40,
+            0,
+            18
+          ]
+        },
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(q.anim_time * 360.0)) * 0.8",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.cast_megumin": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-170.0 + math.sin(q.anim_time * 900.0) * 3.0",
+            0,
+            10
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -95,
+            20,
+            0
+          ]
+        },
+        "waist": {
+          "rotation": [
+            -6,
+            0,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            -10,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.cast_raiden": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1.6,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              -30,
+              0,
+              0
+            ],
+            "0.6": [
+              -175,
+              0,
+              15
+            ],
+            "1.2": [
+              -175,
+              0,
+              15
+            ],
+            "1.35": [
+              -15,
+              -30,
+              0
+            ],
+            "1.6": [
+              -15,
+              -30,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": [
+            -60,
+            30,
+            0
+          ]
+        },
+        "waist": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "1.2": [
+              0,
+              -20,
+              0
+            ],
+            "1.35": [
+              8,
+              35,
+              0
+            ],
+            "1.6": [
+              8,
+              35,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.cast_furina": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            -25,
+            0,
+            "75.0 + math.sin(q.anim_time * 360.0) * 8.0"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -25,
+            0,
+            "-75.0 - math.sin(q.anim_time * 360.0) * 8.0"
+          ]
+        },
+        "head": {
+          "rotation": [
+            -15,
+            0,
+            0
+          ]
+        },
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(q.anim_time * 360.0)) * 1.2",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.cast_aim": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-90.0 + math.sin(q.anim_time * 720.0) * 2.0",
+            -8,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-90.0 + math.sin(q.anim_time * 720.0) * 2.0",
+            30,
+            0
+          ]
+        },
+        "waist": {
+          "rotation": [
+            0,
+            -15,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            0,
+            12,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.franxx": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "scale": 1.35
+        }
+      }
+    },
+    "animation.waifus.fly": {
+      "loop": true,
+      "animation_length": 2,
+      "bones": {
+        "waist": {
+          "rotation": [
+            12,
+            0,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            "-20.0 + math.sin(q.anim_time * 180.0) * 10.0",
+            0,
+            "55.0 + math.sin(q.anim_time * 360.0) * 15.0"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-20.0 + math.sin(q.anim_time * 180.0) * 10.0",
+            0,
+            "-55.0 - math.sin(q.anim_time * 360.0) * 15.0"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "20.0 + math.sin(q.anim_time * 180.0) * 6.0",
+            0,
+            4
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "28.0 - math.sin(q.anim_time * 180.0) * 6.0",
+            0,
+            -4
+          ]
+        },
+        "root": {
+          "position": [
+            0,
+            "math.sin(q.anim_time * 180.0) * 1.0",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.exhausted": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "rotation": [
+            88,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            2,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -170,
+            0,
+            8
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -170,
+            0,
+            -8
+          ]
+        },
+        "head": {
+          "rotation": [
+            "-20.0 + math.sin(q.life_time * 90.0) * 3.0",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.raiden_ojo": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -160,
+              0,
+              -20
+            ],
+            "1.0": [
+              -160,
+              0,
+              -20
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -20,
+              0,
+              25
+            ],
+            "1.0": [
+              -20,
+              0,
+              25
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -20,
+              0,
+              0
+            ],
+            "1.0": [
+              -20,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.raiden_dash": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.5,
+      "bones": {
+        "root": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              0,
+              -2,
+              0
+            ],
+            "0.5": [
+              0,
+              -1,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              15,
+              30,
+              0
+            ],
+            "0.25": [
+              20,
+              -40,
+              0
+            ],
+            "0.5": [
+              15,
+              -40,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              -70,
+              60,
+              0
+            ],
+            "0.25": [
+              -90,
+              -60,
+              0
+            ],
+            "0.5": [
+              -80,
+              -60,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": [
+            30,
+            0,
+            -15
+          ]
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              -35,
+              0,
+              0
+            ],
+            "0.5": [
+              -35,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              25,
+              0,
+              0
+            ],
+            "0.5": [
+              25,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.raiden_meditar": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            "-6 + math.sin(q.anim_time * 120.0) * 0.6",
+            0
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            -90,
+            20,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            -90,
+            -20,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -50,
+            -35,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -50,
+            35,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            20,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.megumin_canto": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-172.0 + math.sin(q.anim_time * 240.0) * 4.0",
+            0,
+            12
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-160.0 + math.sin(q.anim_time * 240.0) * 4.0",
+            0,
+            -18
+          ]
+        },
+        "waist": {
+          "rotation": [
+            "-8.0",
+            "math.sin(q.anim_time * 120.0) * 6.0",
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            -18,
+            0,
+            0
+          ]
+        },
+        "root": {
+          "position": [
+            0,
+            "math.sin(q.anim_time * 180.0) * 0.4",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.megumin_bastonazo": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.15": [
+              -175,
+              0,
+              10
+            ],
+            "0.3": [
+              -35,
+              0,
+              0
+            ],
+            "0.6": [
+              -35,
+              0,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.15": [
+              -10,
+              0,
+              0
+            ],
+            "0.3": [
+              18,
+              0,
+              0
+            ],
+            "0.6": [
+              12,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              10,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.megumin_cielo": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-178.0 + math.sin(q.anim_time * 300.0) * 2.0",
+            0,
+            4
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            0,
+            0,
+            -28
+          ]
+        },
+        "head": {
+          "rotation": [
+            -35,
+            0,
+            0
+          ]
+        },
+        "waist": {
+          "rotation": [
+            -10,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.furina_reverencia": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "waist": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              35,
+              0,
+              0
+            ],
+            "0.8": [
+              35,
+              0,
+              0
+            ],
+            "1.0": [
+              10,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              15,
+              0,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -60,
+              -40,
+              20
+            ],
+            "1.0": [
+              -60,
+              -40,
+              20
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -20,
+              0,
+              -70
+            ],
+            "1.0": [
+              -20,
+              0,
+              -70
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.4": [
+              -15,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.4": [
+              15,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.furina_celebrar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1.4,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.8": [
+              0,
+              360,
+              0
+            ],
+            "1.4": [
+              0,
+              360,
+              0
+            ]
+          },
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              0,
+              1.5,
+              0
+            ],
+            "0.8": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.8": [
+              0,
+              0,
+              80
+            ],
+            "1.0": [
+              -165,
+              0,
+              20
+            ],
+            "1.4": [
+              -165,
+              0,
+              20
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.8": [
+              0,
+              0,
+              -80
+            ],
+            "1.0": [
+              -165,
+              0,
+              -20
+            ],
+            "1.4": [
+              -165,
+              0,
+              -20
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "1.0": [
+              -20,
+              0,
+              0
+            ],
+            "1.4": [
+              -20,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.zt_transformar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              -80,
+              -50,
+              0
+            ],
+            "0.6": [
+              -30,
+              0,
+              95
+            ],
+            "1.0": [
+              -30,
+              0,
+              95
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              -80,
+              50,
+              0
+            ],
+            "0.6": [
+              -30,
+              0,
+              -95
+            ],
+            "1.0": [
+              -30,
+              0,
+              -95
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              20,
+              0,
+              0
+            ],
+            "0.6": [
+              -30,
+              0,
+              0
+            ],
+            "1.0": [
+              -30,
+              0,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.35": [
+              12,
+              0,
+              0
+            ],
+            "0.6": [
+              -12,
+              0,
+              0
+            ]
+          }
+        },
+        "root": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.6": [
+              0,
+              2,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.zt_embestida": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.5,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              -95,
+              10,
+              0
+            ],
+            "0.5": [
+              -95,
+              10,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              -80,
+              -30,
+              0
+            ],
+            "0.5": [
+              -80,
+              -30,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.1": [
+              25,
+              0,
+              0
+            ],
+            "0.5": [
+              25,
+              0,
+              0
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.1": [
+              -40,
+              0,
+              0
+            ],
+            "0.5": [
+              -40,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.1": [
+              30,
+              0,
+              0
+            ],
+            "0.5": [
+              30,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.zt_lanzar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.8,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -170,
+              0,
+              20
+            ],
+            "0.45": [
+              -60,
+              0,
+              0
+            ],
+            "0.8": [
+              -60,
+              0,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.3": [
+              -60,
+              0,
+              -20
+            ],
+            "0.45": [
+              -20,
+              0,
+              -10
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.3": [
+              -15,
+              -20,
+              0
+            ],
+            "0.45": [
+              15,
+              20,
+              0
+            ],
+            "0.8": [
+              10,
+              15,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.3": [
+              -25,
+              0,
+              0
+            ],
+            "0.45": [
+              5,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.rias_apuntar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.8,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -95,
+              -10,
+              0
+            ],
+            "0.5": [
+              -90,
+              -10,
+              0
+            ],
+            "0.8": [
+              -90,
+              -10,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.25": [
+              -10,
+              0,
+              -15
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.25": [
+              0,
+              -15,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.25": [
+              -5,
+              10,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.rias_estrella": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-165.0 + math.sin(q.anim_time * 200.0) * 3.0",
+            0,
+            25
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-165.0 + math.sin(q.anim_time * 200.0) * 3.0",
+            0,
+            -25
+          ]
+        },
+        "head": {
+          "rotation": [
+            -30,
+            0,
+            0
+          ]
+        },
+        "waist": {
+          "rotation": [
+            -8,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.rias_pieza": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.8,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -70,
+              -25,
+              0
+            ],
+            "0.8": [
+              -70,
+              -25,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.3": [
+              -35,
+              20,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.3": [
+              12,
+              -10,
+              6
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.kurumi_sien": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -150,
+              0,
+              -55
+            ],
+            "0.55": [
+              -150,
+              0,
+              -55
+            ],
+            "0.65": [
+              -160,
+              0,
+              -40
+            ],
+            "1.0": [
+              -150,
+              0,
+              -55
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              0,
+              0,
+              12
+            ],
+            "0.55": [
+              0,
+              0,
+              12
+            ],
+            "0.62": [
+              0,
+              0,
+              -15
+            ],
+            "1.0": [
+              0,
+              0,
+              5
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.3": [
+              -15,
+              0,
+              -20
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.kurumi_doble": {
+      "loop": true,
+      "animation_length": 0.4,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "-90.0 - math.max(0, math.sin(q.anim_time * 900.0)) * 18.0",
+            -10,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "-90.0 - math.max(0, -math.sin(q.anim_time * 900.0)) * 18.0",
+            10,
+            0
+          ]
+        },
+        "waist": {
+          "rotation": [
+            0,
+            "math.sin(q.anim_time * 900.0) * 4.0",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.kurumi_ciudad": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            -20,
+            0,
+            "100.0 + math.sin(q.anim_time * 400.0) * 6.0"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -20,
+            0,
+            "-100.0 - math.sin(q.anim_time * 400.0) * 6.0"
+          ]
+        },
+        "head": {
+          "rotation": [
+            "-30.0 + math.sin(q.anim_time * 1200.0) * 4.0",
+            0,
+            0
+          ]
+        },
+        "waist": {
+          "rotation": [
+            "-10.0 + math.sin(q.anim_time * 1200.0) * 3.0",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.power_lanzar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.7,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -150,
+              0,
+              30
+            ],
+            "0.4": [
+              -70,
+              0,
+              -10
+            ],
+            "0.7": [
+              -70,
+              0,
+              -10
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -150,
+              0,
+              -30
+            ],
+            "0.4": [
+              -70,
+              0,
+              10
+            ],
+            "0.7": [
+              -70,
+              0,
+              10
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.25": [
+              -12,
+              0,
+              0
+            ],
+            "0.4": [
+              15,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.25": [
+              -10,
+              0,
+              0
+            ],
+            "0.4": [
+              5,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.power_martillazo": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.9,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -175,
+              0,
+              -10
+            ],
+            "0.55": [
+              -45,
+              0,
+              -15
+            ],
+            "0.9": [
+              -45,
+              0,
+              -15
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -175,
+              0,
+              10
+            ],
+            "0.55": [
+              -45,
+              0,
+              15
+            ],
+            "0.9": [
+              -45,
+              0,
+              15
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.4": [
+              -15,
+              0,
+              0
+            ],
+            "0.55": [
+              28,
+              0,
+              0
+            ],
+            "0.9": [
+              22,
+              0,
+              0
+            ]
+          }
+        },
+        "root": {
+          "position": {
+            "0.4": [
+              0,
+              1.5,
+              0
+            ],
+            "0.55": [
+              0,
+              -1.5,
+              0
+            ],
+            "0.9": [
+              0,
+              -1,
+              0
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.55": [
+              -25,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.55": [
+              20,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.power_pose": {
+      "loop": true,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            -10,
+            0,
+            "-35.0"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -10,
+            0,
+            "35.0"
+          ]
+        },
+        "waist": {
+          "rotation": [
+            -10,
+            0,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            "-25.0 + math.sin(q.anim_time * 720.0) * 3.0",
+            0,
+            0
+          ]
+        },
+        "root": {
+          "position": [
+            0,
+            "math.abs(math.sin(q.anim_time * 360.0)) * 0.6",
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.hutao_paramita": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.2": [
+              -170,
+              0,
+              10
+            ],
+            "0.4": [
+              -170,
+              90,
+              10
+            ],
+            "0.6": [
+              -170,
+              180,
+              10
+            ],
+            "0.8": [
+              -170,
+              270,
+              10
+            ],
+            "1.0": [
+              -60,
+              0,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.2": [
+              -20,
+              0,
+              -35
+            ],
+            "1.0": [
+              -20,
+              0,
+              -20
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.2": [
+              0,
+              -15,
+              0
+            ],
+            "0.6": [
+              0,
+              15,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.2": [
+              -10,
+              0,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.hutao_danza": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.5,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": [
+              0,
+              -360,
+              0
+            ]
+          },
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              0,
+              2,
+              0
+            ],
+            "0.5": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              -80,
+              0,
+              70
+            ],
+            "0.5": [
+              -80,
+              0,
+              70
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.1": [
+              -20,
+              0,
+              -60
+            ],
+            "0.5": [
+              -20,
+              0,
+              -60
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.hutao_espiritu": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -60,
+              30,
+              0
+            ],
+            "0.55": [
+              -95,
+              -15,
+              0
+            ],
+            "1.0": [
+              -95,
+              -15,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -60,
+              -30,
+              0
+            ],
+            "0.55": [
+              -95,
+              15,
+              0
+            ],
+            "1.0": [
+              -95,
+              15,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.4": [
+              -12,
+              0,
+              0
+            ],
+            "0.55": [
+              12,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.4": [
+              -15,
+              0,
+              0
+            ],
+            "0.55": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.yae_totem": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.7,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -120,
+              0,
+              20
+            ],
+            "0.45": [
+              -35,
+              0,
+              -15
+            ],
+            "0.7": [
+              -35,
+              0,
+              -15
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -60,
+              30,
+              0
+            ],
+            "0.7": [
+              -60,
+              30,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.25": [
+              -5,
+              10,
+              0
+            ],
+            "0.45": [
+              10,
+              -5,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.45": [
+              15,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.yae_tenko": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              -180,
+              0,
+              -5
+            ],
+            "0.7": [
+              -180,
+              0,
+              -5
+            ],
+            "0.85": [
+              -60,
+              0,
+              0
+            ],
+            "1.0": [
+              -60,
+              0,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              -50,
+              40,
+              0
+            ],
+            "1.0": [
+              -50,
+              40,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.35": [
+              -12,
+              0,
+              0
+            ],
+            "0.85": [
+              10,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.35": [
+              -25,
+              0,
+              0
+            ],
+            "0.85": [
+              5,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.yae_engano": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -20,
+              180,
+              0
+            ],
+            "0.6": [
+              0,
+              360,
+              0
+            ]
+          },
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              0,
+              3,
+              0
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.1": [
+              -110,
+              -40,
+              0
+            ],
+            "0.6": [
+              -110,
+              -40,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.1": [
+              -30,
+              0,
+              -40
+            ],
+            "0.6": [
+              -30,
+              0,
+              -40
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.mav_moto": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -75,
+              -10,
+              0
+            ],
+            "0.6": [
+              -75,
+              -10,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -75,
+              10,
+              0
+            ],
+            "0.6": [
+              -75,
+              10,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.3": [
+              25,
+              0,
+              0
+            ],
+            "0.6": [
+              25,
+              0,
+              0
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.3": [
+              -60,
+              10,
+              0
+            ],
+            "0.6": [
+              -60,
+              10,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.3": [
+              -60,
+              -10,
+              0
+            ],
+            "0.6": [
+              -60,
+              -10,
+              0
+            ]
+          }
+        },
+        "root": {
+          "position": {
+            "0.3": [
+              0,
+              -3,
+              0
+            ],
+            "0.6": [
+              0,
+              -3,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.mav_corte": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1.4,
+      "bones": {
+        "root": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": [
+              0,
+              6,
+              0
+            ],
+            "0.95": [
+              0,
+              6,
+              0
+            ],
+            "1.1": [
+              0,
+              -1,
+              0
+            ],
+            "1.4": [
+              0,
+              -1,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": [
+              -190,
+              0,
+              -10
+            ],
+            "0.95": [
+              -200,
+              0,
+              -10
+            ],
+            "1.1": [
+              -30,
+              0,
+              -10
+            ],
+            "1.4": [
+              -30,
+              0,
+              -10
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.5": [
+              -190,
+              0,
+              10
+            ],
+            "0.95": [
+              -200,
+              0,
+              10
+            ],
+            "1.1": [
+              -30,
+              0,
+              10
+            ],
+            "1.4": [
+              -30,
+              0,
+              10
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.5": [
+              -20,
+              0,
+              0
+            ],
+            "1.1": [
+              30,
+              0,
+              0
+            ],
+            "1.4": [
+              25,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.5": [
+              -25,
+              0,
+              0
+            ],
+            "1.1": [
+              10,
+              0,
+              0
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.5": [
+              -30,
+              0,
+              0
+            ],
+            "1.1": [
+              -40,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.5": [
+              20,
+              0,
+              0
+            ],
+            "1.1": [
+              30,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.mav_sol": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              -150,
+              0,
+              0
+            ],
+            "0.55": [
+              -20,
+              0,
+              60
+            ],
+            "1.0": [
+              -20,
+              0,
+              60
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              -150,
+              0,
+              0
+            ],
+            "0.55": [
+              -20,
+              0,
+              -60
+            ],
+            "1.0": [
+              -20,
+              0,
+              -60
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.35": [
+              15,
+              0,
+              0
+            ],
+            "0.55": [
+              -15,
+              0,
+              0
+            ],
+            "1.0": [
+              -10,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.55": [
+              -20,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.arle_barrido": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.2": [
+              -90,
+              60,
+              0
+            ],
+            "0.4": [
+              -90,
+              -70,
+              0
+            ],
+            "0.6": [
+              -80,
+              -70,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.2": [
+              -60,
+              40,
+              0
+            ],
+            "0.4": [
+              -60,
+              -40,
+              0
+            ],
+            "0.6": [
+              -40,
+              -30,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.2": [
+              0,
+              35,
+              0
+            ],
+            "0.4": [
+              0,
+              -40,
+              0
+            ],
+            "0.6": [
+              0,
+              -30,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.arle_luna": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1.3,
+      "bones": {
+        "root": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": [
+              0,
+              7,
+              0
+            ],
+            "0.9": [
+              0,
+              7,
+              0
+            ],
+            "1.05": [
+              0,
+              -1,
+              0
+            ],
+            "1.3": [
+              0,
+              -1,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": [
+              -180,
+              0,
+              -20
+            ],
+            "0.9": [
+              -180,
+              0,
+              -20
+            ],
+            "1.05": [
+              -40,
+              0,
+              -10
+            ],
+            "1.3": [
+              -40,
+              0,
+              -10
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.5": [
+              -20,
+              0,
+              -70
+            ],
+            "0.9": [
+              -20,
+              0,
+              -70
+            ],
+            "1.05": [
+              -30,
+              0,
+              -30
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.5": [
+              -15,
+              0,
+              0
+            ],
+            "1.05": [
+              25,
+              0,
+              0
+            ],
+            "1.3": [
+              20,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.5": [
+              -30,
+              0,
+              0
+            ],
+            "1.05": [
+              5,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.arle_giro": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.6": [
+              0,
+              -720,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              -90,
+              0,
+              80
+            ],
+            "0.6": [
+              -90,
+              0,
+              80
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.1": [
+              -20,
+              0,
+              -60
+            ],
+            "0.6": [
+              -20,
+              0,
+              -60
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.ganyu_tensar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1.2,
+      "bones": {
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -90,
+              10,
+              0
+            ],
+            "1.2": [
+              -90,
+              10,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -90,
+              -20,
+              0
+            ],
+            "0.9": [
+              -90,
+              -45,
+              0
+            ],
+            "1.0": [
+              -90,
+              -10,
+              0
+            ],
+            "1.2": [
+              -90,
+              -10,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.25": [
+              0,
+              -15,
+              0
+            ],
+            "1.2": [
+              0,
+              -15,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.25": [
+              0,
+              -5,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.ganyu_qilin": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -35,
+              0,
+              0
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          },
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              0,
+              3,
+              -2
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.1": [
+              -40,
+              0,
+              40
+            ],
+            "0.6": [
+              -10,
+              0,
+              20
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.1": [
+              -40,
+              0,
+              -40
+            ],
+            "0.6": [
+              -10,
+              0,
+              -20
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.3": [
+              -40,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.3": [
+              -20,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.ganyu_lluvia": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -170,
+              -15,
+              0
+            ],
+            "1.0": [
+              -170,
+              -15,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -170,
+              15,
+              0
+            ],
+            "1.0": [
+              -170,
+              15,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.4": [
+              -10,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.4": [
+              -30,
+              0,
+              0
+            ],
+            "1.0": [
+              -30,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.col_cantar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1.5,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -55,
+              -35,
+              0
+            ],
+            "1.5": [
+              -55,
+              -35,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -55,
+              35,
+              0
+            ],
+            "1.5": [
+              -55,
+              35,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.3": [
+              -15,
+              0,
+              8
+            ],
+            "0.8": [
+              -15,
+              0,
+              -8
+            ],
+            "1.5": [
+              -15,
+              0,
+              8
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.3": [
+              -5,
+              0,
+              3
+            ],
+            "0.8": [
+              -5,
+              0,
+              -3
+            ],
+            "1.5": [
+              -5,
+              0,
+              3
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.col_luna": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": [
+              -150,
+              0,
+              40
+            ],
+            "1.0": [
+              -150,
+              0,
+              40
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": [
+              -150,
+              0,
+              -40
+            ],
+            "1.0": [
+              -150,
+              0,
+              -40
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.5": [
+              -35,
+              0,
+              0
+            ],
+            "1.0": [
+              -35,
+              0,
+              0
+            ]
+          }
+        },
+        "root": {
+          "position": {
+            "0.5": [
+              0,
+              1,
+              0
+            ],
+            "1.0": [
+              0,
+              1,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.col_palomas": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.2": [
+              -120,
+              0,
+              20
+            ],
+            "0.4": [
+              -90,
+              -10,
+              0
+            ],
+            "0.6": [
+              -90,
+              -10,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.2": [
+              -20,
+              0,
+              -30
+            ],
+            "0.6": [
+              -20,
+              0,
+              -30
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.4": [
+              0,
+              -10,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.mona_ilusion": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.7,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -110,
+              20,
+              30
+            ],
+            "0.45": [
+              -80,
+              -30,
+              -10
+            ],
+            "0.7": [
+              -80,
+              -30,
+              -10
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.25": [
+              -30,
+              0,
+              -30
+            ],
+            "0.7": [
+              -30,
+              0,
+              -30
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.25": [
+              0,
+              20,
+              0
+            ],
+            "0.45": [
+              0,
+              -15,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.mona_estelar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -150,
+              -20,
+              0
+            ],
+            "0.6": [
+              -85,
+              -25,
+              0
+            ],
+            "1.0": [
+              -85,
+              -25,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -150,
+              20,
+              0
+            ],
+            "0.6": [
+              -85,
+              25,
+              0
+            ],
+            "1.0": [
+              -85,
+              25,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.3": [
+              -20,
+              0,
+              0
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.3": [
+              -8,
+              0,
+              0
+            ],
+            "0.6": [
+              8,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.mona_torrente": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "root": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.15": [
+              0,
+              -4,
+              0
+            ],
+            "0.5": [
+              0,
+              -4,
+              0
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.15": [
+              40,
+              0,
+              0
+            ],
+            "0.5": [
+              40,
+              0,
+              0
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.15": [
+              40,
+              0,
+              20
+            ],
+            "0.5": [
+              40,
+              0,
+              20
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.15": [
+              40,
+              0,
+              -20
+            ],
+            "0.5": [
+              40,
+              0,
+              -20
+            ],
+            "0.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.cit_itzpapa": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.8,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -160,
+              0,
+              -20
+            ],
+            "0.45": [
+              -160,
+              0,
+              10
+            ],
+            "0.65": [
+              -160,
+              0,
+              -20
+            ],
+            "0.8": [
+              -100,
+              0,
+              -10
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.25": [
+              -20,
+              0,
+              -25
+            ],
+            "0.8": [
+              -20,
+              0,
+              -25
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.25": [
+              -15,
+              0,
+              0
+            ],
+            "0.8": [
+              -5,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.cit_tormenta": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              -80,
+              40,
+              0
+            ],
+            "0.6": [
+              -80,
+              -30,
+              60
+            ],
+            "1.0": [
+              -80,
+              -30,
+              60
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              -80,
+              -40,
+              0
+            ],
+            "0.6": [
+              -80,
+              30,
+              -60
+            ],
+            "1.0": [
+              -80,
+              30,
+              -60
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.35": [
+              10,
+              0,
+              0
+            ],
+            "0.6": [
+              -10,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.6": [
+              -15,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.cit_escudo": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.7,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -90,
+              -30,
+              0
+            ],
+            "0.7": [
+              -90,
+              -30,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -90,
+              30,
+              0
+            ],
+            "0.7": [
+              -90,
+              30,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.3": [
+              5,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.mua_surf": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.5,
+      "bones": {
+        "root": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              0,
+              40,
+              0
+            ],
+            "0.5": [
+              0,
+              40,
+              0
+            ]
+          },
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.2": [
+              0,
+              4,
+              0
+            ],
+            "0.4": [
+              0,
+              2,
+              0
+            ],
+            "0.5": [
+              0,
+              2,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.3": [
+              -10,
+              0,
+              75
+            ],
+            "0.5": [
+              -10,
+              0,
+              75
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.3": [
+              -10,
+              0,
+              -75
+            ],
+            "0.5": [
+              -10,
+              0,
+              -75
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.3": [
+              -20,
+              0,
+              10
+            ],
+            "0.5": [
+              -20,
+              0,
+              10
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.3": [
+              15,
+              0,
+              -10
+            ],
+            "0.5": [
+              15,
+              0,
+              -10
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.3": [
+              10,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.mua_lanzar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              -170,
+              0,
+              20
+            ],
+            "0.4": [
+              -60,
+              0,
+              -10
+            ],
+            "0.6": [
+              -60,
+              0,
+              -10
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.25": [
+              -40,
+              0,
+              -40
+            ],
+            "0.6": [
+              -30,
+              0,
+              -20
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.25": [
+              -12,
+              20,
+              0
+            ],
+            "0.4": [
+              12,
+              -15,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.mua_mega": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "root": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              0,
+              5,
+              0
+            ],
+            "0.7": [
+              0,
+              5,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -180,
+              0,
+              15
+            ],
+            "0.7": [
+              -70,
+              0,
+              10
+            ],
+            "1.0": [
+              -50,
+              0,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.4": [
+              -180,
+              0,
+              -15
+            ],
+            "0.7": [
+              -70,
+              0,
+              -10
+            ],
+            "1.0": [
+              -50,
+              0,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.4": [
+              -20,
+              0,
+              0
+            ],
+            "0.7": [
+              20,
+              0,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.4": [
+              -30,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.4": [
+              -10,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.san_ordenar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.6,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -95,
+              -10,
+              0
+            ],
+            "0.6": [
+              -95,
+              -10,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.3": [
+              -10,
+              0,
+              -35
+            ],
+            "0.6": [
+              -10,
+              0,
+              -35
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.3": [
+              -12,
+              0,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.3": [
+              -5,
+              -10,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.san_rayo": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1.6,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -90,
+              -20,
+              0
+            ],
+            "1.2": [
+              -90,
+              -20,
+              0
+            ],
+            "1.3": [
+              -110,
+              -20,
+              0
+            ],
+            "1.6": [
+              -90,
+              -20,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -90,
+              20,
+              0
+            ],
+            "1.2": [
+              -90,
+              20,
+              0
+            ],
+            "1.3": [
+              -110,
+              20,
+              0
+            ],
+            "1.6": [
+              -90,
+              20,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.3": [
+              5,
+              0,
+              0
+            ],
+            "1.3": [
+              -12,
+              0,
+              0
+            ],
+            "1.6": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "root": {
+          "position": {
+            "1.2": [
+              0,
+              0,
+              0
+            ],
+            "1.3": [
+              0,
+              0,
+              -2
+            ],
+            "1.6": [
+              0,
+              0,
+              -1
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.san_reparar": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1,
+      "bones": {
+        "root": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              0,
+              -4,
+              0
+            ],
+            "1.0": [
+              0,
+              -4,
+              0
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.3": [
+              -90,
+              0,
+              0
+            ],
+            "1.0": [
+              -90,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.3": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.3": [
+              -60,
+              30,
+              0
+            ],
+            "0.6": [
+              -60,
+              -20,
+              0
+            ],
+            "1.0": [
+              -60,
+              30,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.3": [
+              -60,
+              -30,
+              0
+            ],
+            "0.6": [
+              -60,
+              20,
+              0
+            ],
+            "1.0": [
+              -60,
+              -30,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.3": [
+              20,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.montar_moto": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "position": [
+            0,
+            3,
+            0
+          ]
+        },
+        "waist": {
+          "rotation": [
+            22,
+            0,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            -18,
+            0,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -55,
+            0,
+            8
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -55,
+            0,
+            -8
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            -60,
+            0,
+            22
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            -60,
+            0,
+            -22
+          ]
+        }
+      }
+    },
+    "animation.waifus.montar_sharky": {
+      "loop": true,
+      "animation_length": 2,
+      "bones": {
+        "root": {
+          "position": {
+            "0.0": [
+              0,
+              8,
+              0
+            ],
+            "0.5": [
+              0,
+              8.6,
+              0
+            ],
+            "1.0": [
+              0,
+              8,
+              0
+            ],
+            "1.5": [
+              0,
+              8.6,
+              0
+            ],
+            "2.0": [
+              0,
+              8,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": [
+            0,
+            30,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            0,
+            -25,
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              55
+            ],
+            "1.0": [
+              0,
+              0,
+              65
+            ],
+            "2.0": [
+              0,
+              0,
+              55
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              -55
+            ],
+            "1.0": [
+              0,
+              0,
+              -65
+            ],
+            "2.0": [
+              0,
+              0,
+              -55
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": [
+            12,
+            0,
+            12
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            -12,
+            0,
+            -12
+          ]
+        }
+      }
+    },
+    "animation.waifus.var_combo": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 0.8,
+      "bones": {
+        "rightArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.1": [
+              -90,
+              10,
+              0
+            ],
+            "0.25": [
+              -20,
+              0,
+              0
+            ],
+            "0.5": [
+              -20,
+              0,
+              0
+            ],
+            "0.6": [
+              -150,
+              0,
+              0
+            ],
+            "0.8": [
+              -120,
+              0,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": [
+              0,
+              0,
+              0
+            ],
+            "0.35": [
+              -90,
+              -10,
+              0
+            ],
+            "0.5": [
+              -20,
+              0,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.1": [
+              0,
+              -20,
+              0
+            ],
+            "0.35": [
+              0,
+              20,
+              0
+            ],
+            "0.6": [
+              -10,
+              -10,
+              0
+            ],
+            "0.8": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "root": {
+          "position": {
+            "0.55": [
+              0,
+              0,
+              0
+            ],
+            "0.65": [
+              0,
+              2,
+              0
+            ],
+            "0.8": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.var_salto": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1.4,
+      "bones": {
+        "root": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.2": [
+              0,
+              -2,
+              0
+            ],
+            "0.35": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.2": [
+              30,
+              0,
+              0
+            ],
+            "0.35": [
+              -170,
+              0,
+              10
+            ],
+            "0.9": [
+              -170,
+              0,
+              10
+            ],
+            "1.1": [
+              -20,
+              0,
+              0
+            ],
+            "1.4": [
+              -20,
+              0,
+              0
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.2": [
+              30,
+              0,
+              0
+            ],
+            "0.35": [
+              -170,
+              0,
+              -10
+            ],
+            "0.9": [
+              -170,
+              0,
+              -10
+            ],
+            "1.1": [
+              -30,
+              0,
+              0
+            ],
+            "1.4": [
+              -30,
+              0,
+              0
+            ]
+          }
+        },
+        "rightLeg": {
+          "rotation": {
+            "0.2": [
+              -40,
+              0,
+              0
+            ],
+            "0.35": [
+              0,
+              0,
+              0
+            ],
+            "0.9": [
+              -50,
+              0,
+              0
+            ],
+            "1.1": [
+              -40,
+              0,
+              0
+            ],
+            "1.4": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.2": [
+              -40,
+              0,
+              0
+            ],
+            "0.35": [
+              0,
+              0,
+              0
+            ],
+            "0.9": [
+              20,
+              0,
+              0
+            ],
+            "1.1": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.9": [
+              0,
+              0,
+              0
+            ],
+            "1.1": [
+              25,
+              0,
+              0
+            ],
+            "1.4": [
+              10,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.var_kablam": {
+      "loop": "hold_on_last_frame",
+      "animation_length": 1.2,
+      "bones": {
+        "rightLeg": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": [
+              -95,
+              0,
+              0
+            ],
+            "1.2": [
+              -95,
+              0,
+              0
+            ]
+          }
+        },
+        "leftLeg": {
+          "rotation": {
+            "0.3": [
+              40,
+              0,
+              0
+            ],
+            "1.2": [
+              40,
+              0,
+              0
+            ]
+          }
+        },
+        "rightArm": {
+          "rotation": {
+            "0.3": [
+              20,
+              0,
+              40
+            ],
+            "1.2": [
+              20,
+              0,
+              40
+            ]
+          }
+        },
+        "leftArm": {
+          "rotation": {
+            "0.3": [
+              -60,
+              0,
+              -50
+            ],
+            "1.2": [
+              -60,
+              0,
+              -50
+            ]
+          }
+        },
+        "waist": {
+          "rotation": {
+            "0.3": [
+              -25,
+              0,
+              0
+            ],
+            "1.2": [
+              -25,
+              0,
+              0
+            ]
+          }
+        },
+        "head": {
+          "rotation": {
+            "0.3": [
+              15,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.waifus.dormir": {
+      "loop": true,
+      "bones": {
+        "root": {
+          "rotation": [
+            0,
+            0,
+            -88
+          ],
+          "position": [
+            -1,
+            1.5,
+            0
+          ]
+        },
+        "waist": {
+          "rotation": [
+            "math.sin(q.life_time * 60.0) * 1.5",
+            0,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            -10,
+            0,
+            "8.0 + math.sin(q.life_time * 60.0) * 2.0"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -75,
+            0,
+            -20
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -40,
+            20,
+            10
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            -30,
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            -50,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.abrazo": {
+      "loop": true,
+      "bones": {
+        "waist": {
+          "rotation": [
+            10,
+            0,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            5,
+            0,
+            "10.0 + math.sin(q.life_time * 120.0) * 3.0"
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -80,
+            -35,
+            0
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -80,
+            35,
+            0
+          ]
+        }
+      }
+    },
+    "animation.waifus.celos": {
+      "loop": true,
+      "bones": {
+        "head": {
+          "rotation": [
+            -12,
+            "35.0 + math.sin(q.life_time * 200.0) * 2.0",
+            0
+          ]
+        },
+        "rightArm": {
+          "rotation": [
+            -55,
+            -50,
+            -15
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            -50,
+            50,
+            15
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.max(0.0, math.sin(q.life_time * 500.0)) * -12.0",
+            0,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:citlali",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/citlali",
+        "acc": "textures/entity/waifus/acc_citlali"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim",
+        "acc": "geometry.waifus.acc_citlali"
+      },
+      "render_controllers": [
+        "controller.render.default",
+        "controller.render.waifus.acc_citlali"
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#E9E4F5",
+        "overlay_color": "#5FA8C9"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main",
+          "acc"
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_megumin",
+        "skill1": "animation.waifus.cit_itzpapa",
+        "skill2": "animation.waifus.cit_tormenta",
+        "skill3": "animation.waifus.cit_escudo",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos",
+        "acc": "animation.waifus.acc_citlali"
+      }
+    }
+  }
+}

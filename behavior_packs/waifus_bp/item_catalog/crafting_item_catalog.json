@@ -1,0 +1,70 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:crafting_items_catalog": {
+    "categories": [
+      {
+        "category_name": "equipment",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "waifu:baston_archimaga",
+              "name": "waifu:armas_waifu"
+            },
+            "items": [
+              "waifu:baston_archimaga",
+              "waifu:espada_musou",
+              "waifu:espada_fontaine",
+              "waifu:guadana_carmesi",
+              "waifu:catalizador_estelar",
+              "waifu:catalizador_lunar",
+              "waifu:arco_escarcha",
+              "waifu:baculo_homa",
+              "waifu:pistola_zafkiel",
+              "waifu:mosquete_zafkiel",
+              "waifu:espadon_solar",
+              "waifu:orbe_astrologico",
+              "waifu:catalizador_tiburon",
+              "waifu:martillo_sangre",
+              "waifu:orbe_destruccion",
+              "waifu:llave_cuerda",
+              "waifu:guanteletes_relampago",
+              "waifu:libro_kagura",
+              "waifu:lanza_strelizia"
+            ]
+          }
+        ]
+      },
+      {
+        "category_name": "items",
+        "groups": [
+          {
+            "group_identifier": {
+              "icon": "waifu:pocion_mana",
+              "name": "waifu:objetos_waifu"
+            },
+            "items": [
+              "waifu:pocion_mana",
+              "waifu:dango_tricolor",
+              "waifu:macaron_fontaine",
+              "waifu:rosa_carmesi",
+              "waifu:craneo_obsidiana",
+              "waifu:caja_musical",
+              "waifu:flor_qingxin",
+              "waifu:tarjeta_funeraria",
+              "waifu:reloj_zafkiel",
+              "waifu:brasa_solar",
+              "waifu:carta_astral",
+              "waifu:brocheta_pescado",
+              "waifu:filete_crudo",
+              "waifu:peon_ajedrez",
+              "waifu:engranaje_dorado",
+              "waifu:fruta_tropical",
+              "waifu:tofu_frito",
+              "waifu:pan_miel"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

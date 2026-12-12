@@ -1,0 +1,134 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.waifus.acc_rias": {
+      "geometry": "Geometry.acc",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.acc"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "ala_izq": "q.property('waifus:buff')"
+        },
+        {
+          "ala_der": "q.property('waifus:buff')"
+        }
+      ]
+    },
+    "controller.render.waifus.acc_sandrone": {
+      "geometry": "Geometry.acc",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.acc"
+      ]
+    },
+    "controller.render.waifus.acc_citlali": {
+      "geometry": "Geometry.acc",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.acc"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "itzpapa": "!q.property('waifus:buff')"
+        }
+      ]
+    },
+    "controller.render.waifus.acc_columbina": {
+      "geometry": "Geometry.acc",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.acc"
+      ]
+    },
+    "controller.render.waifus.acc_hu_tao": {
+      "geometry": "Geometry.acc",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.acc"
+      ]
+    },
+    "controller.render.waifus.acc_mona": {
+      "geometry": "Geometry.acc",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.acc"
+      ]
+    },
+    "controller.render.waifus.acc_varesa": {
+      "geometry": "Geometry.acc",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.acc"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "mascara": "q.property('waifus:buff')"
+        }
+      ]
+    },
+    "controller.render.waifus.acc_zero_two": {
+      "geometry": "Geometry.acc",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.acc"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "cuernos": "q.property('waifus:buff')"
+        },
+        {
+          "alas_izq": "q.property('waifus:buff')"
+        },
+        {
+          "alas_der": "q.property('waifus:buff')"
+        }
+      ]
+    }
+  }
+}

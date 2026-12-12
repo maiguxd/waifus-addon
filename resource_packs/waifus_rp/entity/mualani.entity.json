@@ -1,0 +1,66 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:mualani",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/mualani",
+        "mount": "textures/entity/waifus/sharky"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim",
+        "mount": "geometry.waifus.sharky"
+      },
+      "render_controllers": [
+        "controller.render.default",
+        {
+          "controller.render.waifus.mount": "q.property('waifus:buff')"
+        }
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#2FA9B8",
+        "overlay_color": "#F5E6C8"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = q.property('waifus:buff') ? 0.0 : math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main",
+          {
+            "buff": "q.property('waifus:buff')"
+          },
+          {
+            "mount": "q.property('waifus:buff')"
+          }
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_raiden",
+        "skill1": "animation.waifus.mua_surf",
+        "skill2": "animation.waifus.mua_lanzar",
+        "skill3": "animation.waifus.mua_mega",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos",
+        "buff": "animation.waifus.montar_sharky",
+        "mount": "animation.waifus.sharky.nadar"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Archivos de trabajo
+.impeccable/
+.mct/
+dist/
+Skins/
+node_modules/
+*.log

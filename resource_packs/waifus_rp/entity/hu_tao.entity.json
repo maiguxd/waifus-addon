@@ -1,0 +1,58 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:hu_tao",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/hu_tao",
+        "acc": "textures/entity/waifus/acc_hu_tao"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim",
+        "acc": "geometry.waifus.acc_hu_tao"
+      },
+      "render_controllers": [
+        "controller.render.default",
+        "controller.render.waifus.acc_hu_tao"
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#4A2A22",
+        "overlay_color": "#C0392B"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main",
+          "acc"
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_raiden",
+        "skill1": "animation.waifus.hutao_paramita",
+        "skill2": "animation.waifus.hutao_danza",
+        "skill3": "animation.waifus.hutao_espiritu",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos",
+        "acc": "animation.waifus.acc_hu_tao"
+      }
+    }
+  }
+}

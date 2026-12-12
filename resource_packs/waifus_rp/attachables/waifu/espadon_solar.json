@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "waifu:espadon_solar",
+      "materials": {
+        "default": "entity_alphatest",
+        "enchanted": "entity_alphatest_glint"
+      },
+      "textures": {
+        "default": "textures/waifu/modelos/espadon_solar",
+        "enchanted": "textures/misc/enchanted_item_glint"
+      },
+      "geometry": {
+        "default": "geometry.waifu.espadon_solar"
+      },
+      "animations": {
+        "primera_persona": "animation.waifu.espadon_solar.primera_persona",
+        "tercera_persona": "animation.waifu.espadon_solar.tercera_persona"
+      },
+      "scripts": {
+        "animate": [
+          {
+            "primera_persona": "c.is_first_person"
+          },
+          {
+            "tercera_persona": "!c.is_first_person"
+          }
+        ]
+      },
+      "render_controllers": [
+        "controller.render.item_default"
+      ]
+    }
+  }
+}

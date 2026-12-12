@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:item": {
+    "description": {
+      "identifier": "waifu:flor_qingxin",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "waifu_flor_qingxin",
+      "minecraft:display_name": {
+        "value": "item.waifu.flor_qingxin.name"
+      },
+      "minecraft:max_stack_size": 64
+    }
+  }
+}

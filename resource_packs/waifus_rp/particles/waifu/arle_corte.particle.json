@@ -1,0 +1,72 @@
+{
+  "format_version": "1.10.0",
+  "particle_effect": {
+    "description": {
+      "identifier": "waifu:arle_corte",
+      "basic_render_parameters": {
+        "material": "particles_add",
+        "texture": "textures/particle/waifu/crescent"
+      }
+    },
+    "components": {
+      "minecraft:emitter_rate_instant": {
+        "num_particles": 1
+      },
+      "minecraft:emitter_lifetime_once": {
+        "active_time": 0.05
+      },
+      "minecraft:emitter_shape_point": {},
+      "minecraft:particle_lifetime_expression": {
+        "max_lifetime": 0.35
+      },
+      "minecraft:particle_initial_spin": {
+        "rotation": "v.particle_random_1 * 60 - 30",
+        "rotation_rate": 0
+      },
+      "minecraft:particle_appearance_billboard": {
+        "size": [
+          "2.6 * (0.7 + 0.3 * v.particle_age / v.particle_lifetime)",
+          "2.6 * (0.7 + 0.3 * v.particle_age / v.particle_lifetime)"
+        ],
+        "facing_camera_mode": "rotate_xyz",
+        "uv": {
+          "texture_width": 16,
+          "texture_height": 16,
+          "uv": [
+            0,
+            0
+          ],
+          "uv_size": [
+            16,
+            16
+          ]
+        }
+      },
+      "minecraft:particle_appearance_tinting": {
+        "color": {
+          "interpolant": "v.particle_age / v.particle_lifetime",
+          "gradient": {
+            "0.0": [
+              1,
+              0.7,
+              0.65,
+              1
+            ],
+            "0.3": [
+              0.95,
+              0.1,
+              0.15,
+              1
+            ],
+            "1.0": [
+              0.1,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    }
+  }
+}

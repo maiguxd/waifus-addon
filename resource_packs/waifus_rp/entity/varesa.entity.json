@@ -1,0 +1,58 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:varesa",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/varesa",
+        "acc": "textures/entity/waifus/acc_varesa"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim",
+        "acc": "geometry.waifus.acc_varesa"
+      },
+      "render_controllers": [
+        "controller.render.default",
+        "controller.render.waifus.acc_varesa"
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#F28AB3",
+        "overlay_color": "#3B2E5A"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main",
+          "acc"
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_raiden",
+        "skill1": "animation.waifus.var_combo",
+        "skill2": "animation.waifus.var_salto",
+        "skill3": "animation.waifus.var_kablam",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos",
+        "acc": "animation.waifus.acc_varesa"
+      }
+    }
+  }
+}

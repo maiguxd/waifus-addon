@@ -1,0 +1,27 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "waifus:receta_hamburguesa"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "minecraft:bread"
+      },
+      {
+        "item": "waifu:carne_asada"
+      }
+    ],
+    "result": {
+      "item": "waifu:hamburguesa"
+    },
+    "unlock": [
+      {
+        "item": "waifu:carne_asada"
+      }
+    ]
+  }
+}

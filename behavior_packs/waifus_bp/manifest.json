@@ -1,0 +1,46 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Waifus Add-On (BP)",
+    "description": "Waifus domesticables con poderes: 18 personajes, armas 3D y objetos para domar.",
+    "uuid": "eb28e16b-4892-4fc4-ab66-21553828cfa9",
+    "version": [3, 7, 4],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "634bc3ad-4a64-4e2d-9392-2ab10a5a15ce",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "354b189f-fcbc-474b-a474-1349ca711412",
+      "version": [
+        1,
+        0,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "96976820-4ce5-4686-8ca2-1c063cb8dd97",
+      "version": [3, 7, 4]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
+  ]
+}

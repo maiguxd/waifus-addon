@@ -1,0 +1,58 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:columbina",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/waifus/columbina",
+        "acc": "textures/entity/waifus/acc_columbina"
+      },
+      "geometry": {
+        "default": "geometry.waifus.slim",
+        "acc": "geometry.waifus.acc_columbina"
+      },
+      "render_controllers": [
+        "controller.render.default",
+        "controller.render.waifus.acc_columbina"
+      ],
+      "enable_attachables": true,
+      "spawn_egg": {
+        "base_color": "#F2F0FA",
+        "overlay_color": "#4B3B78"
+      },
+      "scripts": {
+        "pre_animation": [
+          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:state') == 0"
+          },
+          "main",
+          "acc"
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "main": "controller.animation.waifus.main",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "attack": "animation.waifus.attack",
+        "sit": "animation.waifus.sit",
+        "pet": "animation.waifus.pet",
+        "cast": "animation.waifus.cast_furina",
+        "skill1": "animation.waifus.col_cantar",
+        "skill2": "animation.waifus.col_luna",
+        "skill3": "animation.waifus.col_palomas",
+        "exhausted": "animation.waifus.exhausted",
+        "dormir": "animation.waifus.dormir",
+        "abrazo": "animation.waifus.abrazo",
+        "celos": "animation.waifus.celos",
+        "acc": "animation.waifus.acc_columbina"
+      }
+    }
+  }
+}
