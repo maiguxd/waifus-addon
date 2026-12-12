@@ -2,6 +2,8 @@
 
 Add-on para **Minecraft Bedrock** con 18 compañeras domables, cada una con sus propios poderes: Megumin, Raiden Shogun, Furina, Arlecchino, Citlali, Columbina, Ganyu, Hu Tao, Kurumi Tokisaki, Mavuika, Mona, Mualani, Power, Rias Gremory, Sandrone, Varesa, Yae Miko y Zero Two.
 
+Página: https://maiguxd.github.io/waifus-addon/
+
 ## Descarga
 
 Baja el archivo `.mcaddon` desde [Releases](../../releases/latest) y ábrelo con doble clic: Minecraft importa los dos paquetes solo.
