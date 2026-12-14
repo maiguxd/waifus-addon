@@ -1,0 +1,83 @@
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.waifus.hija": {
+      "initial_state": "default",
+      "states": {
+        "default": {
+          "animations": [
+            "idle",
+            {
+              "walk": "v.walk > 0.01"
+            }
+          ],
+          "transitions": [
+            {
+              "dormir": "q.property('waifus:quieta') == 2"
+            },
+            {
+              "cargada": "q.is_riding || q.property('waifus:pose') == 4"
+            },
+            {
+              "sit": "q.property('waifus:quieta') == 1"
+            }
+          ],
+          "blend_transition": 0.2
+        },
+        "cargada": {
+          "animations": [
+            {
+              "cargada": "q.property('waifus:pose') <= 1 || q.property('waifus:pose') == 4"
+            },
+            {
+              "cadera": "q.property('waifus:pose') == 2"
+            },
+            {
+              "sit": "q.property('waifus:pose') == 3"
+            }
+          ],
+          "transitions": [
+            {
+              "dormir": "q.property('waifus:quieta') == 2"
+            },
+            {
+              "sit": "!q.is_riding && q.property('waifus:pose') != 4 && q.property('waifus:quieta') == 1"
+            },
+            {
+              "default": "!q.is_riding && q.property('waifus:pose') != 4"
+            }
+          ],
+          "blend_transition": 0.25
+        },
+        "sit": {
+          "animations": [
+            "sit"
+          ],
+          "transitions": [
+            {
+              "dormir": "q.property('waifus:quieta') == 2"
+            },
+            {
+              "cargada": "q.is_riding || q.property('waifus:pose') == 4"
+            },
+            {
+              "default": "q.property('waifus:quieta') == 0"
+            }
+          ],
+          "blend_transition": 0.2
+        },
+        "dormir": {
+          "animations": [
+            "dormir"
+          ],
+          "transitions": [
+            {
+              "default": "q.property('waifus:quieta') != 2"
+            }
+          ],
+          "blend_transition": 0.3
+        }
+      }
+    }
+  }
+}

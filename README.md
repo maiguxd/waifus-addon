@@ -8,7 +8,7 @@ Página: https://maiguxd.github.io/waifus-addon/
 
 Baja el archivo `.mcaddon` desde [Releases](../../releases/latest) y ábrelo con doble clic: Minecraft importa los dos paquetes solo.
 
-- Versión: 3.8.1
+- Versión: 3.10.11
 - Requiere Minecraft Bedrock 1.21.90 o más nuevo
 - No necesita experimentos
 
@@ -20,6 +20,7 @@ Baja el archivo `.mcaddon` desde [Releases](../../releases/latest) y ábrelo con
 - Afecto en 5 niveles, abrazos, regalos y Anillo de Compromiso.
 - Celos y parejas de mejores amigas.
 - Pesca juntos: dales una caña, se sientan a pescar contigo, compiten y se persiguen de broma.
+- Tiempo en familia: hijas (las casadas, menos Megumin y Kurumi), mesa, sillas, platos y Cama Waifu. Mamá cuida, carga y busca a sus hijas; juegan a las escondidas; de noche duermen abrazadas. Clic derecho a tu hija para cargarla.
 - Accesorios 3D animados (alas de Rias, cuernos de Zero Two, etc.).
 
 ## Comandos para probar
@@ -28,6 +29,8 @@ Baja el archivo `.mcaddon` desde [Releases](../../releases/latest) y ábrelo con
 /function waifu_ataques/probar_campamento
 /function waifu_ataques/probar_dormir
 /function waifu_ataques/probar_pesca
+/function waifu_ataques/probar_familia
+/scriptevent waifus:hija
 /function waifu_ataques/probar_afecto
 /scriptevent waifus:debug
 ```

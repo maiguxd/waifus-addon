@@ -320,12 +320,13 @@ const terrain = {
     waifus_papas_asadas: { textures: "textures/items/waifu/papas_asadas" },
   },
 };
-write(new URL("textures/terrain_texture.json", RP), terrain);
-write(new URL("blocks.json", RP), {
-  format_version: "1.21.40",
-  "waifus:carpa": { sound: "cloth" },
-  "waifus:parrilla": { sound: "metal" },
-});
+// Se mezcla con lo que ya hay (los muebles de tools/familia.mjs también escriben aquí).
+const old = (u) => (existsSync(u) ? JSON.parse(readFileSync(u, "utf8")) : {});
+const terrainUrl = new URL("textures/terrain_texture.json", RP);
+terrain.texture_data = { ...(old(terrainUrl).texture_data ?? {}), ...terrain.texture_data };
+write(terrainUrl, terrain);
+const blocksUrl = new URL("blocks.json", RP);
+write(blocksUrl, { ...old(blocksUrl), format_version: "1.21.40", "waifus:carpa": { sound: "cloth" }, "waifus:parrilla": { sound: "metal" } });
 
 // ---------------------------------------------------------------------------
 // Bloques (behavior pack)

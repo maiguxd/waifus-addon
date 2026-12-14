@@ -30,6 +30,9 @@
     },
     "waifus_papas_asadas": {
       "textures": "textures/items/waifu/papas_asadas"
+    },
+    "waifus_muebles": {
+      "textures": "textures/blocks/waifus/muebles"
     }
   }
 }

@@ -27,7 +27,7 @@
       },
       "scripts": {
         "pre_animation": [
-          "v.walk = q.property('waifus:buff') ? 0.0 : math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+          "v.walk = q.property('waifus:buff') ? 0.0 : (q.property('waifus:paseo') ? 1.0 : math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0));"
         ],
         "animate": [
           {
@@ -39,6 +39,18 @@
           },
           {
             "mount": "q.property('waifus:buff')"
+          },
+          {
+            "cargar": "q.has_rider && q.property('waifus:carga') <= 1"
+          },
+          {
+            "cargar2": "q.property('waifus:carga') == 2"
+          },
+          {
+            "regazo": "q.property('waifus:carga') == 3"
+          },
+          {
+            "abrazo": "q.property('waifus:carga') == 4"
           }
         ]
       },
@@ -56,8 +68,11 @@
         "skill3": "animation.waifus.mua_mega",
         "exhausted": "animation.waifus.exhausted",
         "dormir": "animation.waifus.dormir",
-        "abrazo": "animation.waifus.abrazo",
+        "abrazo": "animation.waifus.abrazo_dormir",
         "celos": "animation.waifus.celos",
+        "cargar": "animation.waifus.cargar",
+        "cargar2": "animation.waifus.cargar2",
+        "regazo": "animation.waifus.regazo_mama",
         "buff": "animation.waifus.montar_sharky",
         "mount": "animation.waifus.sharky.nadar"
       }

@@ -1,0 +1,59 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:hija",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "m0": "textures/entity/waifus/megumin",
+        "m1": "textures/entity/waifus/raiden",
+        "m2": "textures/entity/waifus/furina",
+        "m3": "textures/entity/waifus/zero_two",
+        "m4": "textures/entity/waifus/rias",
+        "m5": "textures/entity/waifus/kurumi",
+        "m6": "textures/entity/waifus/power",
+        "m7": "textures/entity/waifus/hu_tao",
+        "m8": "textures/entity/waifus/yae_miko",
+        "m9": "textures/entity/waifus/mavuika",
+        "m10": "textures/entity/waifus/arlecchino",
+        "m11": "textures/entity/waifus/ganyu",
+        "m12": "textures/entity/waifus/columbina",
+        "m13": "textures/entity/waifus/mona",
+        "m14": "textures/entity/waifus/citlali",
+        "m15": "textures/entity/waifus/mualani",
+        "m16": "textures/entity/waifus/sandrone",
+        "m17": "textures/entity/waifus/varesa"
+      },
+      "geometry": {
+        "classic": "geometry.waifus.classic",
+        "slim": "geometry.waifus.slim"
+      },
+      "render_controllers": [
+        "controller.render.waifus.hija"
+      ],
+      "scripts": {
+        "pre_animation": [
+          "v.walk = q.property('waifus:corre') ? 1.0 : math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+        ],
+        "animate": [
+          {
+            "look": "q.property('waifus:quieta') != 2"
+          },
+          "ctrl"
+        ]
+      },
+      "animations": {
+        "look": "animation.common.look_at_target",
+        "ctrl": "controller.animation.waifus.hija",
+        "idle": "animation.waifus.idle",
+        "walk": "animation.waifus.walk",
+        "sit": "animation.waifus.sit",
+        "cargada": "animation.waifus.cargada",
+        "cadera": "animation.waifus.cadera",
+        "dormir": "animation.waifus.dormir"
+      }
+    }
+  }
+}

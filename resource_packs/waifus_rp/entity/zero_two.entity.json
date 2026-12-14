@@ -25,7 +25,7 @@
       },
       "scripts": {
         "pre_animation": [
-          "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
+          "v.walk = q.property('waifus:paseo') ? 1.0 : math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);"
         ],
         "animate": [
           {
@@ -35,7 +35,19 @@
           {
             "buff": "q.property('waifus:buff')"
           },
-          "acc"
+          "acc",
+          {
+            "cargar": "q.has_rider && q.property('waifus:carga') <= 1"
+          },
+          {
+            "cargar2": "q.property('waifus:carga') == 2"
+          },
+          {
+            "regazo": "q.property('waifus:carga') == 3"
+          },
+          {
+            "abrazo": "q.property('waifus:carga') == 4"
+          }
         ]
       },
       "animations": {
@@ -52,8 +64,11 @@
         "skill3": "animation.waifus.zt_lanzar",
         "exhausted": "animation.waifus.exhausted",
         "dormir": "animation.waifus.dormir",
-        "abrazo": "animation.waifus.abrazo",
+        "abrazo": "animation.waifus.abrazo_dormir",
         "celos": "animation.waifus.celos",
+        "cargar": "animation.waifus.cargar",
+        "cargar2": "animation.waifus.cargar2",
+        "regazo": "animation.waifus.regazo_mama",
         "buff": "animation.waifus.franxx",
         "acc": "animation.waifus.acc_zero_two"
       }

@@ -1,0 +1,73 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "waifus:plato",
+      "menu_category": {
+        "category": "items"
+      },
+      "states": {
+        "waifus:comida": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    "components": {
+      "minecraft:geometry": {
+        "identifier": "geometry.waifus.plato",
+        "bone_visibility": {
+          "carne": "q.block_state('waifus:comida') == 1",
+          "pollo": "q.block_state('waifus:comida') == 2",
+          "pescado": "q.block_state('waifus:comida') == 3",
+          "verdura": "q.block_state('waifus:comida') == 4",
+          "pan": "q.block_state('waifus:comida') == 5"
+        }
+      },
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "waifus_muebles",
+          "render_method": "alpha_test"
+        }
+      },
+      "minecraft:collision_box": {
+        "origin": [
+          -5,
+          0,
+          -5
+        ],
+        "size": [
+          10,
+          2,
+          10
+        ]
+      },
+      "minecraft:selection_box": {
+        "origin": [
+          -5,
+          0,
+          -5
+        ],
+        "size": [
+          10,
+          4,
+          10
+        ]
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.3
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 1
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:map_color": "#f7f8fa",
+      "minecraft:display_name": "tile.waifus:plato.name",
+      "waifus:plato": {}
+    }
+  }
+}

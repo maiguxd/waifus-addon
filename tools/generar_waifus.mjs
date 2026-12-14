@@ -163,6 +163,39 @@ function write(path, data) {
   writeFileSync(path, typeof data === "string" ? data : JSON.stringify(data, null, 2) + "\n");
 }
 
+// Mamá carga a sus hijas: 1 hija en cuna (de frente a su pecho); 2 hijas, una en cada brazo.
+const CARRY_SEATS = {
+  seat_count: 2, family_types: ["waifu_hija"], interact_text: "", pull_in_entities: false,
+  seats: [
+    { position: [0, 0.82, 0.36], min_rider_count: 0, max_rider_count: 1, lock_rider_rotation: 0, rotate_rider_by: 180 },
+    { position: [0.46, 0.62, 0.12], min_rider_count: 2, max_rider_count: 2, lock_rider_rotation: 0, rotate_rider_by: 0 },
+    { position: [-0.46, 0.62, 0.12], min_rider_count: 2, max_rider_count: 2, lock_rider_rotation: 0, rotate_rider_by: 0 },
+  ],
+};
+// Sentada a la mesa: las hijas en su regazo, mirando a la mesa.
+const LAP_SEATS = {
+  ...CARRY_SEATS,
+  seats: [
+    { position: [0, 0.2, 0.34], min_rider_count: 0, max_rider_count: 1, lock_rider_rotation: 0, rotate_rider_by: 0 },
+    { position: [0.17, 0.2, 0.34], min_rider_count: 2, max_rider_count: 2, lock_rider_rotation: 0, rotate_rider_by: 0 },
+    { position: [-0.17, 0.2, 0.34], min_rider_count: 2, max_rider_count: 2, lock_rider_rotation: 0, rotate_rider_by: 0 },
+  ],
+};
+// Pelean a distancia: disparan (waifus:disparo) en vez de ir a golpear.
+const RANGED = new Set(["megumin", "citlali", "columbina", "ganyu", "kurumi", "mona", "rias", "yae_miko", "kurumi_clone"]);
+/** Atacar y mirar: en los grupos (salvaje/activa) para que dormida o pausada se apaguen. */
+const awake = (w) => ({
+  ...(RANGED.has(w.id) ? rangedAttack(3) : { "minecraft:behavior.melee_attack": { priority: 3, speed_multiplier: 1.25, track_target: true } }),
+  "minecraft:behavior.look_at_player": { priority: 9, look_distance: 8 },
+  "minecraft:behavior.random_look_around": { priority: 10 },
+});
+const rangedAttack = (priority) => ({
+  "minecraft:shooter": { def: "waifus:disparo" },
+  "minecraft:behavior.ranged_attack": {
+    priority, speed_multiplier: 1.1, attack_interval_min: 1.3, attack_interval_max: 2.0, attack_radius: 11, ranged_fov: 90,
+  },
+});
+
 const notFamily = (v) => ({ test: "is_family", subject: "other", operator: "!=", value: v });
 
 function behaviorEntity(w) {
@@ -182,11 +215,10 @@ function behaviorEntity(w) {
     "minecraft:pushable": { is_pushable: true, is_pushable_by_piston: true },
     "minecraft:knockback_resistance": { value: 1.0 },
     "minecraft:nameable": {},
+    // Para cargar en brazos a su hija (solo la hija puede subirse).
+    "minecraft:rideable": CARRY_SEATS,
     "minecraft:breathable": { total_supply: 15, suffocate_time: 0 },
     "minecraft:behavior.float": { priority: 0 },
-    "minecraft:behavior.melee_attack": { priority: 3, speed_multiplier: 1.25, track_target: true },
-    "minecraft:behavior.look_at_player": { priority: 9, look_distance: 8 },
-    "minecraft:behavior.random_look_around": { priority: 10 },
     "minecraft:damage_sensor": {
       triggers: [
         { cause: "fall", deals_damage: "no" },
@@ -225,6 +257,10 @@ function behaviorEntity(w) {
           "waifus:sitting": { type: "bool", default: false, client_sync: true },
           "waifus:buff": { type: "bool", default: false, client_sync: true },
           "waifus:skill": { type: "int", range: [0, 7], default: 0, client_sync: true },
+          // Camina por script (va por su hija): mueve las piernas aunque se desplace con teleport.
+          "waifus:paseo": { type: "bool", default: false, client_sync: true },
+          // 0 nada, 1 una hija en cuna, 2 una hija en cada brazo, 3 hijas en el regazo.
+          "waifus:carga": { type: "int", range: [0, 4], default: 0, client_sync: true },
         },
       },
       component_groups: {
@@ -236,6 +272,7 @@ function behaviorEntity(w) {
           },
           "minecraft:behavior.hurt_by_target": { priority: 1 },
           "minecraft:behavior.random_stroll": { priority: 7, speed_multiplier: 0.8 },
+          ...awake(w),
           "minecraft:despawn": { despawn_from_distance: { min_distance: 54, max_distance: 128 } },
         },
         "waifus:tamed": {
@@ -256,6 +293,8 @@ function behaviorEntity(w) {
           },
         },
         "waifus:active": {
+          ...awake(w),
+          "minecraft:pushable": { is_pushable: true, is_pushable_by_piston: true },
           "minecraft:behavior.owner_hurt_by_target": { priority: 1 },
           "minecraft:behavior.hurt_by_target": {
             priority: 1,
@@ -283,6 +322,17 @@ function behaviorEntity(w) {
         },
         "waifus:sitting": {
           "minecraft:behavior.look_at_player": { priority: 5, look_distance: 10 },
+          "minecraft:pushable": { is_pushable: true, is_pushable_by_piston: true },
+        },
+        // Sentada a la mesa con sus hijas en el regazo.
+        "waifus:regazo": { "minecraft:rideable": LAP_SEATS },
+        // El script la mueve (persigue a su hija, juega a las escondidas): sin seguirte ni pasear.
+        "waifus:pausa": {
+          "minecraft:pushable": { is_pushable: false, is_pushable_by_piston: false },
+        },
+        // Dormida: nada de IA (ni mirar, ni seguir, ni atacar) y nadie la empuja.
+        "waifus:dormida": {
+          "minecraft:pushable": { is_pushable: false, is_pushable_by_piston: false },
         },
         // Camina hacia la carpa del campamento (el script la sienta o la duerme al llegar).
         "waifus:camping": {
@@ -317,6 +367,13 @@ function behaviorEntity(w) {
           set_property: { "waifus:sitting": false },
         },
         "waifus:interacted": {},
+        "waifus:dormir_si": { remove: { component_groups: ["waifus:active", "waifus:sitting", "waifus:pausa"] }, add: { component_groups: ["waifus:dormida"] } },
+        "waifus:dormir_no": { remove: { component_groups: ["waifus:dormida"] } },
+        "waifus:sentada_ai": { add: { component_groups: ["waifus:sitting"] } },
+        "waifus:regazo_si": { add: { component_groups: ["waifus:regazo"] } },
+        "waifus:regazo_no": { remove: { component_groups: ["waifus:regazo"] } },
+        "waifus:pausar": { remove: { component_groups: ["waifus:active"] }, add: { component_groups: ["waifus:pausa"] } },
+        "waifus:reanudar": { remove: { component_groups: ["waifus:pausa"] }, add: { component_groups: ["waifus:active"] } },
         "waifus:acampar": { add: { component_groups: ["waifus:camping"] } },
         "waifus:desacampar": { remove: { component_groups: ["waifus:camping"] } },
       },
@@ -361,7 +418,7 @@ function clientEntity(w) {
   const textures = { default: `textures/entity/waifus/${w.id}` };
   /** @type {any[]} */
   const renderControllers = ["controller.render.default"];
-  let walk = "v.walk = math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);";
+  let walk = "v.walk = q.property('waifus:paseo') ? 1.0 : math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);";
   if (ACC.includes(w.id)) {
     // Accesorios 3D (alas, llave, palomas...) en una segunda geometría con los mismos huesos del cuerpo.
     geometry.acc = `geometry.waifus.acc_${w.id}`;
@@ -377,8 +434,13 @@ function clientEntity(w) {
     extra.mount = w.mount.anim;
     animate.push({ mount: "q.property('waifus:buff')" });
     // Sobre la montura no mueve las piernas al caminar.
-    walk = "v.walk = q.property('waifus:buff') ? 0.0 : math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0);";
+    walk = "v.walk = q.property('waifus:buff') ? 0.0 : (q.property('waifus:paseo') ? 1.0 : math.clamp(q.modified_move_speed * 2.0, 0.0, 1.0));";
   }
+  // Brazos en cuna mientras carga a su hija.
+  animate.push({ cargar: "q.has_rider && q.property('waifus:carga') <= 1" });
+  animate.push({ cargar2: "q.property('waifus:carga') == 2" });
+  animate.push({ regazo: "q.property('waifus:carga') == 3" });
+  animate.push({ abrazo: "q.property('waifus:carga') == 4" });
   return {
     format_version: "1.10.0",
     "minecraft:client_entity": {
@@ -410,6 +472,10 @@ function clientEntity(w) {
           dormir: "animation.waifus.dormir",
           abrazo: "animation.waifus.abrazo",
           celos: "animation.waifus.celos",
+          cargar: "animation.waifus.cargar",
+          cargar2: "animation.waifus.cargar2",
+          regazo: "animation.waifus.regazo_mama",
+          abrazo: "animation.waifus.abrazo_dormir",
           ...extra,
         },
       },
@@ -494,7 +560,7 @@ function summonBehavior(s) {
           max_dist: 16,
         }],
       },
-      "minecraft:behavior.melee_attack": { priority: 3, speed_multiplier: 1.3, track_target: true },
+      ...(RANGED.has(s.id) ? rangedAttack(3) : { "minecraft:behavior.melee_attack": { priority: 3, speed_multiplier: 1.3, track_target: true } }),
       "minecraft:behavior.random_stroll": { priority: 8, speed_multiplier: 0.8 },
       "minecraft:behavior.look_at_player": { priority: 9, look_distance: 8 },
     });
@@ -560,6 +626,48 @@ for (const s of SUMMONS) {
   write(join(RP, "entity", `${s.id}.entity.json`), summonClient(s));
 }
 write(join(BP, "loot_tables", "empty.json"), { pools: [] });
+
+// Disparo de las waifus a distancia: invisible; el script dibuja la estela y aplica el daño.
+write(join(BP, "entities", "disparo.json"), {
+  format_version: "1.21.90",
+  "minecraft:entity": {
+    description: { identifier: "waifus:disparo", is_spawnable: false, is_summonable: true, runtime_identifier: "minecraft:snowball" },
+    components: {
+      "minecraft:collision_box": { width: 0.25, height: 0.25 },
+      "minecraft:projectile": {
+        on_hit: { impact_damage: { damage: 0, knockback: false, destroy_on_hit: true }, remove_on_hit: {} },
+        power: 2.0, gravity: 0, inertia: 1, liquid_inertia: 1,
+        uncertainty_base: 2, uncertainty_multiplier: 0, reflect_on_hurt: false,
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": { is_pushable: false, is_pushable_by_piston: true },
+    },
+  },
+});
+write(join(RP, "entity", "disparo.entity.json"), {
+  format_version: "1.10.0",
+  "minecraft:client_entity": {
+    description: {
+      identifier: "waifus:disparo",
+      materials: { default: "entity_alphatest" },
+      textures: { default: "textures/entity/waifus/kurumi" },
+      geometry: { default: "geometry.waifus.slim" },
+      render_controllers: ["controller.render.waifus.invisible"],
+    },
+  },
+});
+// Para entidades que no se dibujan (asiento, disparo): el juego exige un render controller.
+write(join(RP, "render_controllers", "waifus_invisible.render_controllers.json"), {
+  format_version: "1.8.0",
+  render_controllers: {
+    "controller.render.waifus.invisible": {
+      geometry: "Geometry.default",
+      materials: [{ "*": "Material.default" }],
+      textures: ["Texture.default"],
+      part_visibility: [{ "*": false }],
+    },
+  },
+});
 write(join(RP, "render_controllers", "waifus.render_controllers.json"), {
   format_version: "1.8.0",
   render_controllers: {

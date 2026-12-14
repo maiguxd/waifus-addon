@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "waifus:asiento",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/blocks/waifus/muebles"
+      },
+      "geometry": {
+        "default": "geometry.waifus.plato"
+      },
+      "render_controllers": [
+        "controller.render.waifus.invisible"
+      ]
+    }
+  }
+}

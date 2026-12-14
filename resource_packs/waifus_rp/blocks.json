@@ -5,5 +5,17 @@
   },
   "waifus:parrilla": {
     "sound": "metal"
+  },
+  "waifus:mesa": {
+    "sound": "wood"
+  },
+  "waifus:silla": {
+    "sound": "wood"
+  },
+  "waifus:plato": {
+    "sound": "stone"
+  },
+  "waifus:cama": {
+    "sound": "wood"
   }
 }

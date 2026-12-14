@@ -1,4 +1,4 @@
-import { world, system, EntityDamageCause, ItemStack, EquipmentSlot, MolangVariableMap } from "@minecraft/server";
+import { world, system, EntityDamageCause, ItemStack, EquipmentSlot, MolangVariableMap, BlockVolume } from "@minecraft/server";
 
 // ---------------------------------------------------------------------------
 // Estado compartido con el resource pack (animaciones)
@@ -1901,6 +1901,17 @@ const zafkielClock = new Map();
 /** @type {Map<string, number>} */
 const alefUntil = new Map();
 
+/** Salpicadura/lágrima (water_splash pide una dirección). @param {import("@minecraft/server").Dimension} dim @param {Vector3} loc */
+function splash(dim, loc, dir = { x: 0, y: 1, z: 0 }) {
+  try {
+    const m = new MolangVariableMap();
+    m.setVector3("variable.direction", dir);
+    dim.spawnParticle("minecraft:water_splash_particle", loc, m);
+  } catch {
+    // fuera de chunks cargados
+  }
+}
+
 /** Partícula con variables Molang. @param {import("@minecraft/server").Dimension} dim @param {string} id @param {Vector3} loc @param {Record<string, number>} vars */
 function particleVar(dim, id, loc, vars) {
   try {
@@ -3801,7 +3812,12 @@ function tickWaifu(w, t) {
 
   // Campamento (dormir, sentarse junto a la carpa) y hambre, una vez por segundo.
   if (t % 20 < 5) {
-    campTick(w, t);
+    if (!sleepHeld.has(w.id) && w.getDynamicProperty("waifus:dormidaai") === true) sleepAI(w, false); // se recargó dormida
+    if (!heldMoms.has(w.id) && w.getDynamicProperty("waifus:pausada") === true) {
+      w.setDynamicProperty("waifus:pausada", undefined);
+      w.triggerEvent("waifus:reanudar");
+    }
+    if (!bedTick(w, t)) campTick(w, t);
     hungerTick(w, t);
     affectionTick(w, t);
     jealousyTick(w, t);
@@ -4283,7 +4299,7 @@ function seatNearTent(w, tent) {
 /** @param {import("@minecraft/server").Entity} w @param {number} t */
 function campTick(w, t) {
   if (!isTamed(w)) return;
-  if (fishActive.has(w.id)) return; // pescando: la pesca decide si está sentada
+  if (fishActive.has(w.id) || seated.has(w.id)) return; // pescando o a la mesa: eso decide si está sentada
   const campSat = w.getDynamicProperty(CAMP_PROP) === true;
   const manualSit = w.getProperty(SITTING) === true && !campSat; // la sentaste tú
   const owner = ownerOf(w);
@@ -4642,7 +4658,7 @@ function affBar(w) {
 /** Multiplicador de daño de sus habilidades. @param {import("@minecraft/server").Entity} w */
 function affDamage(w) {
   if (!WAIFUS[w.typeId] || !isTamed(w)) return 1;
-  return 1 + 0.05 * (affLevel(w) - 1) + (hasRing(w) ? 0.1 : 0) + friendBonus(w);
+  return 1 + 0.05 * (affLevel(w) - 1) + (hasRing(w) ? 0.1 : 0) + friendBonus(w) + ((rageUntil.get(w.id) ?? 0) > now() ? 0.3 : 0);
 }
 /** Parte del daño recibido que se le devuelve como vida. @param {import("@minecraft/server").Entity} w */
 function affGuard(w) {
@@ -4654,7 +4670,7 @@ function affGuard(w) {
 function gainAff(w, amount) {
   if (!w.isValid || !isTamed(w) || !WAIFUS[w.typeId]) return;
   const before = affLevel(w);
-  w.setDynamicProperty(AFF_PROP, Math.min(AFF_LEVELS[4] + 500, affPoints(w) + amount));
+  w.setDynamicProperty(AFF_PROP, Math.max(0, Math.min(AFF_LEVELS[4] + 500, affPoints(w) + amount)));
   const after = affLevel(w);
   if (after > before) affLevelUp(w, after);
 }
@@ -4934,8 +4950,32 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
 });
 
 
-// Dormidas: cada tick se les devuelve la postura (la IA de mirar al jugador las hacía girar).
+// Dormidas: sin IA (no te siguen ni caminan) y quietas en su lugar.
+const sleepHeld = new Set(); // dormidas a las que se les apagó la IA
+/** Apaga la IA al dormirse; al despertar le devuelve la que le toca (sentada, pausada por el script o normal). */
+function sleepAI(w, on) {
+  try {
+    if (on) {
+      w.triggerEvent("waifus:dormir_si");
+      w.setDynamicProperty("waifus:dormidaai", true);
+      return;
+    }
+    w.triggerEvent("waifus:dormir_no");
+    w.setDynamicProperty("waifus:dormidaai", undefined);
+    if (w.getProperty(SITTING) === true) w.triggerEvent("waifus:sentada_ai");
+    else if (heldMoms.has(w.id)) w.triggerEvent("waifus:pausar");
+    else w.triggerEvent("waifus:reanudar");
+  } catch {
+    // ignorar
+  }
+}
 system.runInterval(() => {
+  for (const id of sleepHeld) {
+    if (sleepPose.has(id)) continue;
+    sleepHeld.delete(id);
+    const w = world.getEntity(id);
+    if (w && w.isValid) sleepAI(w, false);
+  }
   for (const [id, pose] of sleepPose) {
     const w = world.getEntity(id);
     if (!w || !w.isValid || getState(w) !== ST_SLEEP) {
@@ -4943,8 +4983,14 @@ system.runInterval(() => {
       continue;
     }
     try {
+      if (!sleepHeld.has(id)) {
+        sleepAI(w, true);
+        sleepHeld.add(id);
+      }
+      setRun(w, false);
+      w.clearVelocity();
       const l = w.location;
-      if (Math.abs(l.x - pose.loc.x) > 0.05 || Math.abs(l.z - pose.loc.z) > 0.05) w.teleport(pose.loc, { rotation: pose.rot });
+      if (Math.abs(l.x - pose.loc.x) > 0.08 || Math.abs(l.z - pose.loc.z) > 0.08 || Math.abs(l.y - pose.loc.y) > 0.4) w.teleport(pose.loc, { rotation: pose.rot });
       else if (Math.abs(w.getRotation().y - pose.rot.y) > 0.5) w.setRotation(pose.rot);
     } catch {
       // se descargó
@@ -5141,8 +5187,8 @@ function fishCatch(w, owner, hook) {
   const treasure = FISH_TREASURE.includes(id);
   const count = w.typeId === "waifus:mualani" && !treasure ? 2 : 1;
   const at = { x: hook.location.x, y: hook.location.y + 0.4, z: hook.location.z };
-  particle(w.dimension, "minecraft:water_splash_particle", at);
-  particle(w.dimension, "minecraft:water_splash_particle", { x: at.x + 0.3, y: at.y, z: at.z });
+  splash(w.dimension, at);
+  splash(w.dimension, { x: at.x + 0.3, y: at.y, z: at.z });
   sound(w.dimension, "random.splash", at, 1, 1.1);
   try {
     const item = w.dimension.spawnItem(new ItemStack(id, count), at);
@@ -5331,7 +5377,7 @@ function fishingForPlayer(p, t) {
     if (fighting.has(w.id)) continue;
     faceTo(w, hook.location);
     const left = (fishNext.get(w.id) ?? t) - t;
-    if (left > 0 && left <= 40) particle(w.dimension, "minecraft:water_splash_particle", { x: hook.location.x, y: hook.location.y + 0.2, z: hook.location.z }); // ¡algo pica!
+    if (left > 0 && left <= 40) splash(w.dimension, { x: hook.location.x, y: hook.location.y + 0.2, z: hook.location.z }); // ¡algo pica!
     if (left <= 0) {
       fishCatch(w, p, hook);
       fishNext.set(w.id, t + fishWait(w));
@@ -5421,3 +5467,2416 @@ world.beforeEvents.itemUse.subscribe((ev) => {
     if (w.isValid && player.isValid) rodInteract(player, w, cfg, "minecraft:fishing_rod");
   });
 });
+
+// ---------------------------------------------------------------------------
+// TIEMPO EN FAMILIA
+//   Hijas: si estás casado con ella (Anillo) y duermen juntos en la noche, a veces
+//   amanece con una hija (máx. 2 por mamá). Las hijas juegan, corren y se ríen;
+//   si llega un monstruo lloran y corren hacia ti, y su mamá se enfurece (+30% daño y velocidad).
+//   Cuando la mamá se acerca, a veces la carga en brazos.
+//   Mesa y sillas: quédate quieto junto a la Mesa Familiar y la familia se sienta a comer.
+//   Prueba: /function waifu_ataques/probar_familia  y  /scriptevent waifus:hija
+// ---------------------------------------------------------------------------
+const HIJA = "waifus:hija";
+/** Mismo orden que tools/familia.mjs (es el número de piel de la hija). */
+const MADRES = [
+  "megumin", "raiden", "furina", "zero_two", "rias", "kurumi", "power", "hu_tao", "yae_miko",
+  "mavuika", "arlecchino", "ganyu", "columbina", "mona", "citlali", "mualani", "sandrone", "varesa",
+];
+/** Menores de edad en su serie: no tienen hijas (son las tías que juegan con las demás). */
+const NO_HIJAS = new Set(["waifus:megumin", "waifus:kurumi"]);
+const MADRE_PROP = "waifus:madre_id";
+const HIJAS_PROP = "waifus:hijas";
+const DIA_HIJA_PROP = "waifus:dia_hija";
+const MAX_HIJAS = 2;
+
+/** @type {Record<string, string>} */
+const BIRTH_LINES = {
+  "waifus:raiden": "La eternidad... ahora tiene una sonrisa pequeñita. La protegeré siempre.",
+  "waifus:furina": "¡El estreno más importante de mi vida! ¡Una ovación para ella!",
+  "waifus:zero_two": "Darling... mira. Es nuestra. Tiene mis cuernitos, ¿verdad?",
+  "waifus:rias": "Nuestra pequeña heredera Gremory. Nadie la tocará jamás.",
+  "waifus:power": "¡¿Es mía?! ¡Es la bebé más fuerte del mundo! ¡Como Power!",
+  "waifus:hu_tao": "¡Hehe! ¡Una mini directora para la funeraria! ...cuando sea grande.",
+  "waifus:yae_miko": "Fufu~ una zorrita más en la familia. Va a ser tremenda.",
+  "waifus:mavuika": "¡Una llamita nueva! ¡Va a arder más fuerte que el sol!",
+  "waifus:arlecchino": "...Familia. Esta vez la protegeré como siempre debió ser.",
+  "waifus:ganyu": "Es tan pequeñita... ¡te voy a cuidar mil años, mi amor!",
+  "waifus:columbina": "Le cantaré una canción de cuna cada noche...",
+  "waifus:mona": "Las estrellas lo dijeron: hoy nacía alguien especial.",
+  "waifus:citlali": "Itzpapa, guarda la partida: este es el mejor logro.",
+  "waifus:mualani": "¡Wuuu! ¡Mi pequeña surfista! ¡Le enseñaré a montar olas!",
+  "waifus:sandrone": "Análisis: nivel de ternura... fuera de escala. Error feliz.",
+  "waifus:varesa": "¡KABLAM! ¡La heroína más pequeña del mundo llegó!",
+};
+const RAGE_LINES = [
+  "¡¿QUIÉN SE ATREVE A ASUSTAR A MI HIJA?!",
+  "¡Aléjate de mi pequeña, monstruo!",
+  "¡Nadie hace llorar a mi bebé!",
+  "¡Mi hija está detrás de mí! ¡No pasarás!",
+];
+const CRY_LINES = ["*llora* ¡Mamá! ¡Papá! ¡Un monstruo!", "*snif* ¡Tengo miedo! ¡Papá!", "¡Buaaa! ¡Mamáaa!"];
+const CALM_LINES = ["*snif* ...¿ya se fue?", "*se limpia las lágrimas* ¡Mamá es la más fuerte!", "...¡gracias, mamá!"];
+const PLAY_LINES = ["¡Jijiji, atrápame!", "¡Mira cómo salto!", "¡Tú la llevas!", "¡Juguemos a las escondidas!", "¡Papá, mírame!", "¡Carreritas!"];
+const CARRY_LINES = ["¿Quién es la bebé más bonita? ¡Tú!", "Upa~ arriba, mi amor.", "Ven acá, pequeña~", "¿Te cansaste de correr? Yo te cargo."];
+const TABLE_LINES = ["¡Qué rico huele!", "¡Esta familia es la mejor!", "¿Me pasas el pan?", "¡Primero se come, luego se juega!", "Me encanta comer todos juntos."];
+
+const nightWith = new Map(); // jugador -> waifus (casadas) que durmieron cerca
+const wasSleeping = new Map(); // jugador -> estaba dormido el segundo anterior
+const rageUntil = new Map(); // mamá -> tick en que se le pasa la furia
+const kidScared = new Set(); // hijas llorando
+const playAt = new Map(); // hija -> tick de su próximo juego
+const carryUntil = new Map(); // hija -> tick en que la bajan
+const carryCd = new Map(); // hija -> tick en que la pueden volver a cargar
+const seated = new Map(); // entidad -> { loc, chair, pid } sentada a la mesa
+const tableTalk = new Map(); // jugador -> tick de la próxima plática en la mesa
+const fetches = new Map(); // hija -> mamá yendo por ella (se alejó)
+const fetchingMoms = new Set(); // mamás ocupadas recogiendo a su hija
+const KID_LEASH = 8; // más lejos que esto de mamá: mamá va por ella
+const FETCH_LINES = ["¡Hey! ¿A dónde vas tan solita?", "¡Pequeña, no te alejes!", "Ven acá, traviesa~", "¡Te vi! No te vayas lejos de mamá."];
+const CAUGHT_LINES = ["¡Te atrapé! Upa~", "¡Ajá! ¿Ibas a una aventura sin mamá?", "Arriba, mi amor. Nos regresamos."];
+const KID_CAUGHT = ["¡Jijiji! ¡Me atrapaste!", "¡Noo, yo quería explorar!", "¡Perdón, mamá!"];
+const PUTBACK_LINES = ["Aquí, cerquita de mamá, ¿sí?", "Listo. Quédate donde te vea.", "Juega aquí, mi vida~"];
+
+const kidOwner = (k) => {
+  const id = k.getDynamicProperty(OWNER_PROP);
+  const p = world.getAllPlayers().find((pl) => pl.id === id);
+  return p && p.dimension.id === k.dimension.id ? p : undefined;
+};
+const kidMom = (k) => {
+  const id = k.getDynamicProperty(MADRE_PROP);
+  const m = typeof id === "string" ? world.getEntity(id) : undefined;
+  return m && m.isValid && m.dimension.id === k.dimension.id ? m : undefined;
+};
+const kidName = (k) => k.nameTag || "Hija";
+const ridingOn = (k) => {
+  try {
+    return k.getComponent("minecraft:riding")?.entityRidingOn;
+  } catch {
+    return undefined;
+  }
+};
+/** 0 juega, 1 sentada, 2 dormida. @param {import("@minecraft/server").Entity} k @param {number} v */
+function setQuieta(k, v) {
+  if (k.getProperty("waifus:quieta") === v) return;
+  k.setProperty("waifus:quieta", v);
+  k.triggerEvent(v === 0 ? "waifus:jugar" : v === 2 ? "waifus:dormirse" : "waifus:quedarse");
+}
+function dropKid(k) {
+  const on = ridingOn(k);
+  try {
+    on?.getComponent("minecraft:rideable")?.ejectRider(k);
+  } catch {
+    // ignorar
+  }
+  carryUntil.delete(k.id);
+  lapKids.delete(k.id);
+  try {
+    if (k.getProperty("waifus:pose") !== 0) k.setProperty("waifus:pose", 0);
+  } catch {
+    // ignorar
+  }
+  if (on) system.runTimeout(() => syncCarry(on), 1);
+}
+
+// --- Nacimiento ----------------------------------------------------------------
+/** @param {import("@minecraft/server").Entity} w @param {import("@minecraft/server").Player} p */
+function spawnDaughter(w, p) {
+  const cfg = WAIFUS[w.typeId];
+  const idx = MADRES.indexOf(w.typeId.replace("waifus:", ""));
+  if (!cfg || idx < 0) return undefined;
+  const count = Number(w.getDynamicProperty(HIJAS_PROP) ?? 0);
+  const l = w.location;
+  const kid = w.dimension.spawnEntity(HIJA, { x: l.x + 0.7, y: l.y, z: l.z + 0.7 });
+  kid.setProperty("waifus:madre", idx);
+  kid.setDynamicProperty(MADRE_PROP, w.id);
+  kid.setDynamicProperty(OWNER_PROP, p.id);
+  kid.nameTag = `${count === 0 ? "Pequeña" : "Mini"} ${cfg.name}`;
+  w.setDynamicProperty(HIJAS_PROP, count + 1);
+  w.setDynamicProperty(DIA_HIJA_PROP, world.getDay());
+  hearts(w, 8);
+  hearts(kid, 5);
+  sound(w.dimension, "random.levelup", l, 1, 1.5);
+  for (let i = 0; i < 4; i++) later(w, i * 5, () => particle(w.dimension, "minecraft:totem_particle", { x: l.x, y: l.y + 1.2, z: l.z }));
+  p.onScreenDisplay.setTitle("§d👶 ¡Nueva integrante!", { subtitle: `§f${cfg.color}${cfg.name}§f y tú tienen una hija: §d${kid.nameTag}`, fadeInDuration: 10, stayDuration: 70, fadeOutDuration: 20 });
+  system.runTimeout(() => {
+    if (p.isValid && w.isValid) p.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name}: §f${BIRTH_LINES[w.typeId] ?? "¡Mírala! Tiene tus ojos... y mi sonrisa."}`);
+  }, 100);
+  gainAff(w, 20);
+  return kid;
+}
+
+/** ¿Puede tener otra hija hoy? @param {import("@minecraft/server").Entity} w */
+function canHaveDaughter(w) {
+  if (NO_HIJAS.has(w.typeId) || !hasRing(w)) return false;
+  if (Number(w.getDynamicProperty(HIJAS_PROP) ?? 0) >= MAX_HIJAS) return false;
+  const last = w.getDynamicProperty(DIA_HIJA_PROP);
+  return typeof last !== "number" || world.getDay() - last >= 2;
+}
+
+/** @param {import("@minecraft/server").Player} p */
+function birthTick(p) {
+  const sleeping = p.isSleeping;
+  if (sleeping) {
+    const set = nightWith.get(p.id) ?? new Set();
+    for (const w of p.dimension.getEntities({ families: ["waifu"], location: p.location, maxDistance: 16 })) {
+      if (WAIFUS[w.typeId] && isTamed(w) && ownerOf(w)?.id === p.id && canHaveDaughter(w)) set.add(w.id);
+    }
+    nightWith.set(p.id, set);
+  } else if (wasSleeping.get(p.id)) {
+    const set = nightWith.get(p.id);
+    nightWith.delete(p.id);
+    // Solo si la noche pasó de verdad (no si te levantaste a media noche).
+    if (set && !isNight()) {
+      let delay = 60;
+      for (const id of set) {
+        const w = world.getEntity(id);
+        if (!w || !w.isValid || !canHaveDaughter(w) || Math.random() >= 0.5) continue;
+        system.runTimeout(() => {
+          if (w.isValid && p.isValid) spawnDaughter(w, p);
+        }, delay);
+        delay += 140;
+      }
+    }
+  }
+  wasSleeping.set(p.id, sleeping);
+}
+
+// --- Furia de mamá -------------------------------------------------------------
+/** @param {import("@minecraft/server").Entity} mom @param {import("@minecraft/server").Entity} monster @param {number} t */
+function momRage(mom, monster, t) {
+  const was = (rageUntil.get(mom.id) ?? 0) > t;
+  rageUntil.set(mom.id, t + 200);
+  markEnemy(mom, monster);
+  const l = mom.location;
+  particle(mom.dimension, "minecraft:villager_angry", { x: l.x, y: l.y + 2.2, z: l.z });
+  if (was) return;
+  try {
+    const mv = mom.getComponent("minecraft:movement");
+    if (mv) mv.setCurrentValue(mv.defaultValue * 1.3);
+  } catch {
+    // ignorar
+  }
+  const cfg = WAIFUS[mom.typeId];
+  if (mom.getProperty(SITTING) === true) mom.triggerEvent("waifus:stand");
+  sound(mom.dimension, "mob.wolf.growl", l, 1, 1.3);
+  announce(mom, `${cfg.color}${cfg.name}: §c${pick(RAGE_LINES)} §7(+30% daño y velocidad)`);
+}
+
+function rageEnd(t) {
+  for (const [id, until] of rageUntil) {
+    if (until > t) continue;
+    rageUntil.delete(id);
+    const mom = world.getEntity(id);
+    if (!mom || !mom.isValid) continue;
+    try {
+      mom.getComponent("minecraft:movement")?.resetToDefaultValue();
+    } catch {
+      // ignorar
+    }
+    const cfg = WAIFUS[mom.typeId];
+    if (cfg) announce(mom, `${cfg.color}${cfg.name}: §f*respira hondo* ...Ya pasó, mi amor. Mamá está aquí.`);
+  }
+}
+
+// --- Hijas: jugar, llorar, que las carguen --------------------------------------
+/** @param {import("@minecraft/server").Entity} k @param {number} t */
+function kidTick(k, t) {
+  // En tus brazos: la mueve el script cada tick.
+  if (playerCarry.has(k.id)) return;
+  if (!physOk.has(k.id)) {
+    // Repara a las niñas que quedaron sin física (salían volando) o que se recargaron en tus brazos.
+    physOk.add(k.id);
+    setArms(k, false);
+    if (k.getProperty("waifus:pose") === 4) k.setProperty("waifus:pose", 0);
+  }
+  const owner = kidOwner(k);
+  const mom = kidMom(k);
+  if (mom) momRecover(mom);
+
+  // ¿Monstruo cerca? Llora, corre hacia ti y mamá se enfurece.
+  const monsters = k.dimension
+    .getEntities({ location: k.location, maxDistance: 10, families: ["monster"] })
+    .filter((e) => !e.hasComponent("minecraft:is_tamed"));
+  if (monsters.length > 0) {
+    if (k.getProperty("waifus:llora") !== true) k.setProperty("waifus:llora", true);
+    endFetch(k.id, false);
+    leaveGame(k);
+    dropKid(k);
+    seated.delete(k.id);
+    setQuieta(k, 0);
+    kidFree(k, false);
+    const l = k.location;
+    if (t % 20 < 10) {
+      splash(k.dimension, { x: l.x + 0.15, y: l.y + 0.95, z: l.z });
+      splash(k.dimension, { x: l.x - 0.15, y: l.y + 0.95, z: l.z });
+    }
+    if (t % 40 < 10) sound(k.dimension, "mob.villager.no", l, 0.7, 1.9);
+    if (!kidScared.has(k.id)) {
+      kidScared.add(k.id);
+      if (owner) owner.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f${pick(CRY_LINES)}`);
+    }
+    // Corre (de verdad, sin teletransportarse) hacia ti.
+    if (owner && dist(owner.location, l) < 40) moveTo(k, owner, 0.27, 14, 1.6);
+    if (mom && dist(mom.location, l) < 32 && isTamed(mom)) momRage(mom, monsters[0], t);
+    return;
+  }
+  if (k.getProperty("waifus:llora") === true) k.setProperty("waifus:llora", false);
+  if (kidScared.delete(k.id)) {
+    stopMove(k);
+    if (owner) {
+      hearts(k, 2);
+      owner.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f${pick(CALM_LINES)}`);
+    }
+  }
+
+  // Mamá la persigue o juegan a las escondidas: lo lleva el paso a paso (familyMoveTick).
+  if (fetches.has(k.id) || hiding.has(k.id)) return;
+
+  // Sentada a la mesa (en una silla o en el regazo de mamá): la mesa decide.
+  if (toLap.has(k.id)) {
+    if (mom && seated.has(mom.id)) return;
+    toLap.delete(k.id);
+    stopMove(k);
+  }
+  if (lapKids.has(k.id)) {
+    if (ridingOn(k)?.id === lapKids.get(k.id)) return;
+    lapKids.delete(k.id);
+  }
+  if (seated.has(k.id)) return;
+
+  // Hora de dormir: mamá las junta en sus brazos y las lleva a la cama.
+  const bedMom = mom && bedState.get(mom.id);
+  if (mom && bedMom && bedMom.phase !== "duerme") {
+    if (ridingOn(k)?.id === mom.id) {
+      syncCarry(mom);
+      return;
+    }
+    if (dist(mom.location, k.location) < 2.2) {
+      dropKid(k);
+      if (pickUp(mom, k)) {
+        stopMove(k);
+        return;
+      }
+    }
+    kidFree(k, false);
+    moveTo(k, mom, 0.3, 14, 1.0);
+    return;
+  }
+
+  // Mamá dormida: se acurruca y duerme a su lado (en su cama, si tiene).
+  if (mom && getState(mom) === ST_SLEEP && dist(mom.location, k.location) < 10) {
+    dropKid(k);
+    stopMove(k);
+    try {
+      k.clearVelocity();
+    } catch {
+      // ignorar
+    }
+    const bedSpot = kidSleepSpot(k, mom);
+    const off = bedSpot && (Math.hypot(k.location.x - bedSpot.loc.x, k.location.z - bedSpot.loc.z) > 0.3 || Math.abs(k.getRotation().y - bedSpot.rot.y) > 15);
+    if (k.getProperty("waifus:quieta") !== 2 || off) {
+      const m = mom.location;
+      try {
+        if (bedSpot) k.teleport(bedSpot.loc, { rotation: bedSpot.rot });
+        else k.teleport({ x: m.x + 0.8, y: m.y, z: m.z + 0.3 }, { facingLocation: m, checkForBlocks: true });
+      } catch {
+        // ignorar
+      }
+    }
+    setQuieta(k, 2);
+    if (t % 60 < 10) particle(k.dimension, "waifu:zzz", { x: k.location.x, y: k.location.y + 0.8, z: k.location.z });
+    return;
+  }
+  setQuieta(k, 0);
+
+  // En brazos de mamá.
+  const on = ridingOn(k);
+  if (on) {
+    stopMove(k);
+    syncCarry(on);
+    const busyMom = !mom || on.id !== mom.id || inCombat(mom) || fishActive.has(mom.id) || mom.getProperty(SITTING) === true;
+    // Mientras papá camina, mamá no la suelta.
+    if (!busyMom && owner && ownerStillFor(owner, t) < 60) carryUntil.set(k.id, Math.max(carryUntil.get(k.id) ?? 0, t + 40));
+    if (t >= (carryUntil.get(k.id) ?? 0) || busyMom) {
+      dropKid(k);
+      kidFree(k, true);
+      carryCd.set(k.id, t + rnd(400, 900));
+    } else if (t % 40 < 10) hearts(k, 1);
+    return;
+  }
+
+  // Muy, muy lejos (te teletransportaste, por ejemplo): aparece junto a mamá o junto a ti.
+  if (mom && dist(mom.location, k.location) > 48) {
+    stopMove(k);
+    try {
+      k.teleport({ x: mom.location.x + 0.8, y: mom.location.y, z: mom.location.z + 0.8 }, { checkForBlocks: true });
+    } catch {
+      // ignorar
+    }
+    return;
+  }
+  if (!mom && owner && dist(owner.location, k.location) > 28) {
+    try {
+      k.teleport({ x: owner.location.x + 1, y: owner.location.y, z: owner.location.z + 1 }, { checkForBlocks: true });
+    } catch {
+      // ignorar
+    }
+    return;
+  }
+
+  const momFree = !!mom && momCanFetch(mom) && mom.getProperty(SITTING) !== true;
+
+  // Papá camina y mamá lo sigue: mamá carga a sus hijas (a una con los dos brazos, a dos con un brazo cada una).
+  if (momFree && mom && owner && ownerStillFor(owner, t) < 30 && dist(owner.location, mom.location) < 24) {
+    if (dist(mom.location, k.location) < 2.2 && pickUp(mom, k)) {
+      stopMove(k);
+      kidFree(k, true);
+      carryUntil.set(k.id, t + 60);
+      const cfg = WAIFUS[mom.typeId];
+      if (Math.random() < 0.35 && dist(owner.location, k.location) < 16) owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name} §fcarga a ${kidName(k)}: §f${pick(CARRY_LINES)}`);
+      return;
+    }
+    kidFree(k, false);
+    moveTo(k, mom, 0.3, 14, 1.0);
+    return;
+  }
+
+  // Mamá camina sin cargarla: la sigue pegadita. Solo se separan cuando mamá se queda quieta.
+  if (mom && isTamed(mom) && momMoving(mom, t) && !heldMoms.has(mom.id)) {
+    // Se queda a su lado sin pasear sola; solo trota tras ella si mamá se le adelanta.
+    kidFree(k, false);
+    if (dist(mom.location, k.location) > 2.2) moveTo(k, () => (mom.isValid ? behind(mom, k) : undefined), 0.28, 14, 0.8);
+    return;
+  }
+  kidFree(k, true);
+
+  // Mamá la carga un ratito de cariño.
+  if (
+    mom &&
+    momFree &&
+    dist(mom.location, k.location) < 2.5 &&
+    t >= (carryCd.get(k.id) ?? 0) &&
+    getState(mom) === ST_IDLE
+  ) {
+    if (pickUp(mom, k)) {
+      carryUntil.set(k.id, t + rnd(200, 400));
+      hearts(mom, 3);
+      const cfg = WAIFUS[mom.typeId];
+      if (owner && dist(owner.location, k.location) < 16) owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name} §fcarga a ${kidName(k)}: §f${pick(CARRY_LINES)}`);
+      return;
+    }
+    carryCd.set(k.id, t + 200);
+  }
+
+  // PRIORIDAD: se alejó de mamá. Si mamá está peleando, primero acaba con la amenaza; luego deja lo que esté
+  // haciendo, va por ella y regresa contigo.
+  if (mom && dist(mom.location, k.location) > KID_LEASH && isTamed(mom) && !inCombat(mom) && (rageUntil.get(mom.id) ?? 0) <= t && !fetchingMoms.has(mom.id) && !games.has(mom.id) && !ridingOn(mom)) {
+    momDropAll(mom);
+    startChase(k, mom, owner, t, false);
+    return;
+  }
+
+  // De vez en cuando: travesura (se va a explorar) o escondidas con mamá. Solo de día y contigo cerca.
+  if (mom && owner && momCanFetch(mom) && !isNight() && dist(owner.location, k.location) < 24 && dist(mom.location, k.location) < 6) {
+    if (!gameCheck.has(mom.id)) gameCheck.set(mom.id, t + rnd(1200, 2400));
+    else if (t >= (gameCheck.get(mom.id) ?? 0)) {
+      gameCheck.set(mom.id, t + rnd(2400, 4800));
+      const safe = mom.dimension.getEntities({ location: mom.location, maxDistance: 24, families: ["monster"] }).every((e) => e.hasComponent("minecraft:is_tamed"));
+      if (safe && Math.random() < 0.6) {
+        if (ownerStillFor(owner, t) >= 200 && Math.random() < 0.6) {
+          if (startGame(mom, owner, t)) return;
+        } else {
+          startChase(k, mom, owner, t, true);
+          return;
+        }
+      }
+    }
+  }
+
+  // Jugar: saltitos hacia otra hija (o hacia mamá o hacia ti), notitas y risas.
+  if (t < (playAt.get(k.id) ?? 0)) return;
+  playAt.set(k.id, t + rnd(80, 200));
+  // Juega con sus hermanitas/primas que estén cerca de mamá; si no, alrededor de mamá.
+  const others = k.dimension
+    .getEntities({ location: k.location, maxDistance: 10, families: ["waifu_hija"] })
+    .filter((o) => o.id !== k.id && (!mom || dist(o.location, mom.location) < 6));
+  const farFromMom = mom && dist(mom.location, k.location) > 6;
+  const target = farFromMom ? mom : others.length > 0 && Math.random() < 0.7 ? pick(others) : Math.random() < 0.75 ? mom ?? owner : owner;
+  const l = k.location;
+  try {
+    const dx = target ? target.location.x - l.x : 0;
+    const dz = target ? target.location.z - l.z : 0;
+    const d = Math.hypot(dx, dz) || 1;
+    if (target && dist(target.location, l) > 1.2 && groundNear(k.dimension, l.x + (dx / d) * 1.4, l.y, l.z + (dz / d) * 1.4)) {
+      k.applyImpulse({ x: (dx / d) * 0.35, y: 0.38, z: (dz / d) * 0.35 });
+    } else k.applyImpulse({ x: 0, y: 0.42, z: 0 });
+  } catch {
+    // ignorar
+  }
+  particle(k.dimension, "minecraft:note_particle", { x: l.x, y: l.y + 1.2, z: l.z });
+  if (owner && others.length > 0 && Math.random() < 0.3 && dist(owner.location, l) < 16) {
+    owner.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f${pick(PLAY_LINES)}`);
+  }
+}
+
+// --- Platos y sillas ---------------------------------------------------------------
+const ASIENTO = "waifus:asiento";
+const eatAt = new Map(); // sentada a la mesa -> tick en que vuelve a comer
+const EAT_LINES = ["¡Gracias por la comida!", "¡Itadakimasu!", "¡Qué rico!", "Mmm~ cocinas delicioso.", "¡Comer en familia sabe mejor!"];
+const KID_EAT_LINES = ["¡Ñam ñam!", "¡Está riquísimo!", "¡Me lo comí todo!", "¿Hay postre?"];
+const chairKey = (l) => `${Math.floor(l.x)},${Math.floor(l.y)},${Math.floor(l.z)}`;
+const plateKey = (b) => `waifus:plato:${b.dimension.id}:${b.x},${b.y},${b.z}`;
+const PLATE_KIND = ["", "carne", "pollo", "pescado", "verdura", "pan"];
+
+/** Qué dibujo poner en el plato según la comida. @param {string} id */
+function plateKind(id) {
+  const n = id.split(":")[1] ?? id;
+  if (/beef|steak|porkchop|mutton|rabbit|carne|hamburguesa|flesh/.test(n)) return 1;
+  if (/chicken|pollo/.test(n)) return 2;
+  if (/cod|salmon|fish|pescado|tropical/.test(n)) return 3;
+  if (/bread|cookie|pie|cake|honey|pan|pastel/.test(n)) return 5;
+  return 4;
+}
+/** @param {string} id */
+const foodName = (id) => DISH_NAMES[id] ?? (id.split(":")[1] ?? id).replace(/_/g, " ");
+
+/** @param {import("@minecraft/server").Block} block @param {number} kind */
+function setPlate(block, kind, itemId) {
+  /** @type {any} */
+  const perm = block.permutation;
+  block.setPermutation(perm.withState("waifus:comida", kind));
+  world.setDynamicProperty(plateKey(block), kind > 0 ? itemId : undefined);
+}
+/** @param {import("@minecraft/server").Block} block */
+function plateFood(block) {
+  const kind = Number(/** @type {any} */ (block.permutation).getState("waifus:comida") ?? 0);
+  if (kind <= 0) return undefined;
+  const id = world.getDynamicProperty(plateKey(block));
+  return typeof id === "string" ? id : "minecraft:cooked_beef";
+}
+
+/** @param {import("@minecraft/server").Block} block @param {import("@minecraft/server").Player} player */
+function plateInteract(block, player) {
+  const top = { x: block.x + 0.5, y: block.y + 0.2, z: block.z + 0.5 };
+  const container = player.getComponent("minecraft:inventory")?.container;
+  const held = container?.getItem(player.selectedSlotIndex);
+  const food = plateFood(block);
+  const edible = held && held.getComponent("minecraft:food");
+  if (!food && held && edible) {
+    // Servir: el plato se queda con un bocado de lo que tengas en la mano.
+    setPlate(block, plateKind(held.typeId), held.typeId);
+    consumeHeld(player);
+    sound(block.dimension, "random.pop", top, 0.8, 1.3);
+    player.onScreenDisplay.setActionBar(`§6🍽 Serviste ${foodName(held.typeId)}. §fTócalo para comer, o deja que tu familia coma en la mesa.`);
+    return;
+  }
+  if (food) {
+    // Comer del plato.
+    let n = 4;
+    try {
+      n = new ItemStack(food, 1).getComponent("minecraft:food")?.nutrition ?? 4;
+    } catch {
+      n = 4;
+    }
+    player.addEffect("saturation", 1, { amplifier: Math.max(0, n - 1), showParticles: false });
+    setPlate(block, 0, undefined);
+    sound(block.dimension, "random.eat", top, 1, 1);
+    system.runTimeout(() => sound(block.dimension, "random.burp", top, 0.6, 1.2), 12);
+    player.onScreenDisplay.setActionBar(`§6🍽 ¡Qué rico! §fTe comiste ${foodName(food)}.`);
+    return;
+  }
+  player.onScreenDisplay.setActionBar("§7🍽 El plato está vacío. §fUsa comida sobre él para servir.");
+}
+
+/** Alguien sentado a la mesa come del plato más cercano. @param {import("@minecraft/server").Entity} e */
+function familyEats(e, seat, p) {
+  const plates = findBlocks(e.dimension, seat, 2, 1, "waifus:plato")
+    .filter((b) => plateFood(b) && dist({ x: b.x + 0.5, y: b.y, z: b.z + 0.5 }, seat) < 2.2)
+    .sort((a, b) => dist({ x: a.x + 0.5, y: a.y, z: a.z + 0.5 }, seat) - dist({ x: b.x + 0.5, y: b.y, z: b.z + 0.5 }, seat));
+  const plate = plates[0];
+  if (!plate) return;
+  const food = plateFood(plate) ?? "";
+  const top = { x: plate.x + 0.5, y: plate.y + 0.2, z: plate.z + 0.5 };
+  setPlate(plate, 0, undefined);
+  sound(e.dimension, "random.eat", e.location, 0.8, e.typeId === HIJA ? 1.5 : 1.1);
+  particle(e.dimension, "minecraft:heart_particle", { x: e.location.x, y: e.location.y + 1.4, z: e.location.z });
+  particle(e.dimension, "minecraft:villager_happy", top);
+  const cfg = WAIFUS[e.typeId];
+  let line;
+  if (cfg) {
+    const fav = CAMP[e.typeId]?.fav;
+    const isFav = fav && food.includes(fav);
+    if (hungry.has(e.id)) {
+      hungry.delete(e.id);
+      hungryAt.set(e.id, now() + rnd(9000, 15000));
+    }
+    gainAff(e, isFav ? 8 : 4);
+    line = `${cfg.color}${cfg.name}: §f${isFav ? "¡Mi favorito! ¡Te amo!" : pick(EAT_LINES)}`;
+  } else line = `§d${kidName(e)}: §f${pick(KID_EAT_LINES)}`;
+  if (p.isValid && dist(p.location, e.location) < 16) p.onScreenDisplay.setActionBar(line);
+}
+
+/** Sentarte en la silla. @param {import("@minecraft/server").Block} block @param {import("@minecraft/server").Player} player */
+function chairInteract(block, player) {
+  if (player.isSneaking || ridingOn(player)) return;
+  const key = `${block.x},${block.y},${block.z}`;
+  const holder = [...seated].find(([, s]) => s.chair === key);
+  if (holder) {
+    const e = world.getEntity(holder[0]);
+    const cfg = e && WAIFUS[e.typeId];
+    player.onScreenDisplay.setActionBar(`§7Ese lugar es de ${cfg ? cfg.name : e ? kidName(e) : "alguien"}.`);
+    return;
+  }
+  const c = { x: block.x + 0.5, y: block.y, z: block.z + 0.5 };
+  const busy = block.dimension.getEntities({ type: ASIENTO, location: c, maxDistance: 0.6 });
+  if (busy.some((a) => (a.getComponent("minecraft:rideable")?.getRiders().length ?? 0) > 0)) return;
+  for (const a of busy) a.remove();
+  // Mirando a la mesa si hay una al lado; si no, hacia el frente de la silla.
+  const table = findBlocks(block.dimension, c, 1, 0, "waifus:mesa")[0];
+  const dir = String(block.permutation.getState("minecraft:cardinal_direction") ?? "north");
+  const yaw = table
+    ? (Math.atan2(-(table.x + 0.5 - c.x), table.z + 0.5 - c.z) * 180) / Math.PI
+    : { north: 180, south: 0, east: -90, west: 90 }[dir] ?? 0;
+  const seat = block.dimension.spawnEntity(ASIENTO, c);
+  seat.setRotation({ x: 0, y: yaw });
+  let ok = false;
+  try {
+    ok = seat.getComponent("minecraft:rideable")?.addRider(player) === true;
+  } catch {
+    ok = false;
+  }
+  if (!ok) {
+    seat.remove();
+    return;
+  }
+  sound(block.dimension, "dig.wood", c, 0.6, 1.2);
+  player.onScreenDisplay.setActionBar(table ? "§6🪑 Te sentaste a la mesa. §7(Agáchate para levantarte)" : "§6🪑 Te sentaste. §7(Agáchate para levantarte)");
+}
+
+// Los asientos vacíos (o sin silla) desaparecen.
+system.runInterval(() => {
+  for (const id of ["overworld", "nether", "the_end"]) {
+    for (const a of world.getDimension(id).getEntities({ type: ASIENTO })) {
+      try {
+        const riders = a.getComponent("minecraft:rideable")?.getRiders() ?? [];
+        const chair = a.dimension.getBlock(a.location);
+        if (riders.length === 0 || chair?.typeId !== "waifus:silla") {
+          for (const r of riders) a.getComponent("minecraft:rideable")?.ejectRider(r);
+          a.remove();
+        }
+      } catch {
+        // chunk descargado
+      }
+    }
+  }
+}, 20);
+
+system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
+  blockComponentRegistry.registerCustomComponent("waifus:plato", {
+    onPlayerInteract: ({ block, player }) => {
+      if (player) plateInteract(block, player);
+    },
+    onPlayerBreak: ({ block, brokenBlockPermutation, dimension }) => {
+      const key = `waifus:plato:${dimension.id}:${block.x},${block.y},${block.z}`;
+      const id = world.getDynamicProperty(key);
+      if (Number(/** @type {any} */ (brokenBlockPermutation).getState("waifus:comida") ?? 0) > 0 && typeof id === "string") {
+        dimension.spawnItem(new ItemStack(id, 1), { x: block.x + 0.5, y: block.y + 0.3, z: block.z + 0.5 });
+      }
+      world.setDynamicProperty(key, undefined);
+    },
+  });
+  blockComponentRegistry.registerCustomComponent("waifus:silla", {
+    onPlayerInteract: ({ block, player }) => {
+      if (player) chairInteract(block, player);
+    },
+  });
+});
+
+// --- Caminar de verdad (sin teletransportarse) ---------------------------------------
+// Plantas, antorchas, alfombras... se atraviesan.
+const PASSABLE = /grass$|tall_grass|fern|flower|sapling|torch|snow_layer|vine|carpet|rail|button|lever|pressure_plate|sign|banner|dead_bush|seagrass|kelp|sugar_cane|wheat|carrots|potatoes|beetroot|mushroom|dandelion|poppy|tulip|orchid|allium|bluet|daisy|cornflower|lily_of|rose_bush|peony|lilac|sunflower|petals|leaf_litter|redstone_wire|tripwire|web|light_block|bush|firefly|structure_void/;
+/** ¿Bloque sólido (que no se atraviesa)? @param {import("@minecraft/server").Block | undefined} b */
+function solid(b) {
+  return !!b && !b.isAir && !b.isLiquid && !PASSABLE.test(b.typeId);
+}
+// --- Buscar camino (A*): rodea paredes, sube escalones de 1, baja hasta 3, pasa por puertas abiertas ---
+const NO_STAND = /fence|wall(?!_sign|_banner|_torch)|lava|fire|magma|cactus|sweet_berry|campfire|powder_snow/;
+/** ¿Se puede atravesar ese bloque? */
+function clearB(b) {
+  if (!b) return false;
+  if (b.isAir) return true;
+  const id = b.typeId;
+  if (/lava|fire|cactus|sweet_berry|powder_snow/.test(id)) return false;
+  if (/door$/.test(id) && !/trapdoor/.test(id)) {
+    try {
+      return /** @type {any} */ (b.permutation).getState("open_bit") === true;
+    } catch {
+      return false;
+    }
+  }
+  return !solid(b);
+}
+/** Camino de bloques de `from` a `to` (o hasta lo más cerca que alcance). @returns {{x:number,y:number,z:number}[] | undefined} */
+function findPath(dim, from, to, tall = 2, budget = 900) {
+  const cache = new Map();
+  const get = (x, y, z) => {
+    const k = `${x},${y},${z}`;
+    if (cache.has(k)) return cache.get(k);
+    let b;
+    try {
+      b = dim.getBlock({ x, y, z });
+    } catch {
+      b = undefined;
+    }
+    const v = b ? { clear: clearB(b), stand: solid(b) && !NO_STAND.test(b.typeId), water: b.isLiquid && !/lava/.test(b.typeId) } : { clear: false, stand: false, water: false };
+    cache.set(k, v);
+    return v;
+  };
+  const room = (x, y, z) => {
+    for (let i = 0; i < tall; i++) if (!get(x, y + i, z).clear) return false;
+    return true;
+  };
+  const canStand = (x, y, z) => room(x, y, z) && (get(x, y - 1, z).stand || get(x, y, z).water);
+  /** El suelo más cercano a la altura y (sube 1, baja hasta 3). */
+  const floorAt = (x, y, z, fromY) => {
+    if (canStand(x, y, z)) return y;
+    if (canStand(x, y + 1, z)) return y + 1; // escalón (el espacio para brincar se revisa afuera)
+    for (let d = 1; d <= 3; d++) {
+      if (!get(x, y - d + 1, z).clear) break;
+      if (canStand(x, y - d, z)) return y - d;
+    }
+    return undefined;
+  };
+  const sx = Math.floor(from.x);
+  const sy = Math.floor(from.y + 0.05);
+  const sz = Math.floor(from.z);
+  const gx = Math.floor(to.x);
+  const gy = Math.floor(to.y + 0.05);
+  const gz = Math.floor(to.z);
+  const h = (x, y, z) => Math.hypot(x - gx, z - gz) + Math.abs(y - gy) * 0.5;
+  const key = (x, y, z) => `${x},${y},${z}`;
+  const open = [{ x: sx, y: sy, z: sz, g: 0, f: h(sx, sy, sz) }];
+  const came = new Map();
+  const gs = new Map([[key(sx, sy, sz), 0]]);
+  let best = open[0];
+  let bestH = open[0].f;
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  let n = 0;
+  while (open.length && n++ < budget) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
+    const c = open.splice(bi, 1)[0];
+    const hc = h(c.x, c.y, c.z);
+    if (hc < bestH) {
+      bestH = hc;
+      best = c;
+    }
+    if (Math.abs(c.x - gx) <= 1 && Math.abs(c.z - gz) <= 1 && Math.abs(c.y - gy) <= 2) {
+      best = c;
+      break;
+    }
+    for (const [dx, dz] of DIRS) {
+      const nx = c.x + dx;
+      const nz = c.z + dz;
+      if (dx && dz && (!room(c.x + dx, c.y, c.z) || !room(c.x, c.y, c.z + dz))) continue; // no corta esquinas
+      const ny = floorAt(nx, c.y, nz, c.y);
+      if (ny === undefined) continue;
+      if (ny > c.y && !get(c.x, c.y + tall, c.z).clear) continue; // sin espacio para brincar
+      const k = key(nx, ny, nz);
+      const g = c.g + (dx && dz ? 1.414 : 1) + (ny > c.y ? 0.6 : 0) + (ny < c.y ? 0.3 * (c.y - ny) : 0);
+      if (g >= (gs.get(k) ?? Infinity)) continue;
+      gs.set(k, g);
+      came.set(k, c);
+      open.push({ x: nx, y: ny, z: nz, g, f: g + h(nx, ny, nz) });
+    }
+  }
+  const path = [];
+  let p = best;
+  while (p && !(p.x === sx && p.y === sy && p.z === sz)) {
+    path.push({ x: p.x + 0.5, y: p.y, z: p.z + 0.5 });
+    p = came.get(key(p.x, p.y, p.z));
+  }
+  path.reverse();
+  return path.length ? path : undefined;
+}
+/** @type {Map<string, { goal: any, path: any[], i: number, at: number }>} */
+const paths = new Map();
+/** Siguiente punto del camino hacia `to` (o `to` mismo si está cerca y a la vista). */
+function nextStep(e, to, stuck) {
+  const l = e.location;
+  const d = Math.hypot(to.x - l.x, to.z - l.z);
+  const t = now();
+  let p = paths.get(e.id);
+  const old = !p || t - p.at > 40 || Math.hypot(p.goal.x - to.x, p.goal.z - to.z) > 2 || stuck;
+  if (d < 2.2 && Math.abs(to.y - l.y) < 1.2 && !stuck) {
+    paths.delete(e.id);
+    return to;
+  }
+  if (old) {
+    const path = findPath(e.dimension, l, to, e.typeId === HIJA ? 1 : 2);
+    p = { goal: { ...to }, path: path ?? [], i: 0, at: t };
+    paths.set(e.id, p);
+  }
+  // Avanza al siguiente punto cuando llega al actual.
+  while (p.i < p.path.length && Math.hypot(p.path[p.i].x - l.x, p.path[p.i].z - l.z) < 0.55 && Math.abs(p.path[p.i].y - l.y) < 1.1) p.i++;
+  // Mira un punto más adelante si el de en medio va en línea recta (camina más suave).
+  return p.path[p.i] ?? to;
+}
+
+/** @type {Map<string, { best: number, at: number, hop: number }>} */
+const walkRec = new Map();
+/** Empuja a `e` hacia `to` como si caminara (salta escalones). Devuelve la distancia horizontal que falta.
+ * @param {import("@minecraft/server").Entity} e @param {import("@minecraft/server").Vector3} to @param {number} speed @param {number} [stop] */
+function walkTo(e, to, speed, stop = 0.4) {
+  const l = e.location;
+  const dx = to.x - l.x;
+  const dz = to.z - l.z;
+  const d = Math.hypot(dx, dz);
+  let v;
+  try {
+    v = e.getVelocity();
+  } catch {
+    return d;
+  }
+  if (d <= stop) {
+    try {
+      e.applyImpulse({ x: -v.x * 0.8, y: 0, z: -v.z * 0.8 });
+    } catch {
+      // ignorar
+    }
+    walkRec.delete(e.id);
+    paths.delete(e.id);
+    return d;
+  }
+  const t = now();
+  let r = walkRec.get(e.id);
+  if (!r || d < r.best - 0.3 || d > r.best + 3) {
+    r = { best: d, at: t, hop: r?.hop ?? 0 };
+    walkRec.set(e.id, r);
+  }
+  // Sigue el camino (rodeando paredes); si lleva 2 s sin avanzar, lo vuelve a calcular.
+  const step = nextStep(e, to, t - r.at > 40 && (t - r.at) % 40 < 1);
+  const sdx = step.x - l.x;
+  const sdz = step.z - l.z;
+  const sd = Math.hypot(sdx, sdz) || 0.001;
+  const ux = sdx / sd;
+  const uz = sdz / sd;
+  const s = Math.min(speed, Math.max(0.07, (d - stop) * 0.6));
+  const imp = { x: ux * s - v.x, y: 0, z: uz * s - v.z };
+  try {
+    if (e.isOnGround) {
+      // Un escalón enfrente (y espacio arriba): brinca, como al caminar.
+      const fx = Math.floor(l.x + ux * 0.7);
+      const fz = Math.floor(l.z + uz * 0.7);
+      const fy = Math.floor(l.y + 0.05);
+      const front = e.dimension.getBlock({ x: fx, y: fy, z: fz });
+      let free = true;
+      for (let i = 1; i <= (e.typeId === HIJA ? 1 : 2); i++) if (solid(e.dimension.getBlock({ x: fx, y: fy + i, z: fz }))) free = false;
+      if ((solid(front) && free) || step.y > l.y + 0.5) imp.y = 0.42;
+      else if (t - r.at > 30 && t - r.hop > 20) {
+        // Se atoró: intenta brincar.
+        imp.y = 0.45;
+        r.hop = t;
+      }
+    }
+    // Atorada de verdad (10 s sin avanzar): último recurso, un saltito hacia adelante.
+    if (t - r.at > 200) {
+      const pth = paths.get(e.id);
+      const ahead = pth && pth.path[Math.min(pth.i + 2, pth.path.length - 1)];
+      const spot = ahead ?? standAt(e.dimension, l.x + ux * 1.5, l.y + 1, l.z + uz * 1.5);
+      if (spot) e.teleport(spot);
+      paths.delete(e.id);
+      walkRec.set(e.id, { best: d, at: t, hop: t });
+      return d;
+    }
+    e.applyImpulse(imp);
+    e.setRotation({ x: 0, y: (Math.atan2(-sdx, sdz) * 180) / Math.PI });
+  } catch {
+    // ignorar
+  }
+  return d;
+}
+
+/** Corre/camina: mueve las piernas aunque la empuje el script. @param {import("@minecraft/server").Entity} e @param {boolean} on */
+function setRun(e, on) {
+  try {
+    const prop = e.typeId === HIJA ? "waifus:corre" : "waifus:paseo";
+    if (e.getProperty(prop) !== on) e.setProperty(prop, on);
+  } catch {
+    // ignorar
+  }
+}
+
+/** Movimientos pedidos por kidTick (cada 10 ticks) que se aplican cada tick.
+ * @type {Map<string, { e: import("@minecraft/server").Entity, target: any, speed: number, stop: number, until: number }>} */
+const movers = new Map();
+/** @param {import("@minecraft/server").Entity} e @param {any} target entidad, punto o función que da un punto */
+function moveTo(e, target, speed, ticks, stop) {
+  movers.set(e.id, { e, target, speed, stop, until: now() + ticks });
+}
+/** @param {import("@minecraft/server").Entity} e */
+function stopMove(e) {
+  if (!movers.delete(e.id)) return;
+  walkRec.delete(e.id);
+  if (e.isValid) setRun(e, false);
+}
+
+/** Un punto detrás de mamá (un poco a un lado, para que dos hijas no choquen). */
+function behind(mom, k) {
+  const yaw = (mom.getRotation().y * Math.PI) / 180;
+  const fx = -Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  const side = k.id.charCodeAt(k.id.length - 1) % 2 ? 0.55 : -0.55;
+  const m = mom.location;
+  return { x: m.x - fx * 1.3 - fz * side, y: m.y, z: m.z - fz * 1.3 + fx * side };
+}
+
+/** ¿Mamá se está moviendo (o se movió hace menos de 1.5 s)? */
+const momLast = new Map(); // mamá -> { x, z, t, movedAt }
+function momMoving(mom, t) {
+  const l = mom.location;
+  let m = momLast.get(mom.id);
+  if (!m) {
+    momLast.set(mom.id, { x: l.x, z: l.z, t, movedAt: -999 });
+    return false;
+  }
+  if (m.t !== t) {
+    if (Math.hypot(l.x - m.x, l.z - m.z) > 1.5) {
+      m.movedAt = t;
+      m.x = l.x;
+      m.z = l.z;
+      m.t = t;
+    } else if (t - m.t > 40) {
+      // Se movió poquito en 2 s: no está caminando. Nuevo punto de partida.
+      m.x = l.x;
+      m.z = l.z;
+      m.t = t;
+    }
+  }
+  return t - m.movedAt < 40;
+}
+
+/** La IA de la hija: jugando (pasea sola) o quieta (la mueve el script). */
+const kidBusyAI = new Set();
+function kidFree(k, on) {
+  if (on) {
+    if (!kidBusyAI.delete(k.id)) return;
+    stopMove(k);
+    if (k.getProperty("waifus:quieta") === 0) k.triggerEvent("waifus:jugar");
+  } else if (!kidBusyAI.has(k.id)) {
+    kidBusyAI.add(k.id);
+    k.triggerEvent("waifus:quedarse");
+  }
+}
+/** Se levanta sin volver a pasear sola (la sigue moviendo el script). */
+function kidStand(k) {
+  if (k.getProperty("waifus:quieta") !== 0) k.setProperty("waifus:quieta", 0);
+  kidBusyAI.add(k.id);
+  k.triggerEvent("waifus:quedarse");
+}
+
+/** Mamá deja de seguirte/pasear mientras el script la mueve. */
+const heldMoms = new Set();
+function momHold(mom, on) {
+  if (on) {
+    if (heldMoms.has(mom.id)) return;
+    heldMoms.add(mom.id);
+    mom.triggerEvent("waifus:pausar");
+    mom.setDynamicProperty("waifus:pausada", true);
+  } else {
+    if (!heldMoms.delete(mom.id)) return;
+    mom.triggerEvent("waifus:reanudar");
+    mom.setDynamicProperty("waifus:pausada", undefined);
+    setRun(mom, false);
+  }
+}
+/** Si el mundo se recargó a media persecución o con las niñas en el regazo, la deja normal. */
+function momRecover(mom) {
+  if (!heldMoms.has(mom.id) && mom.getDynamicProperty("waifus:pausada") === true) {
+    mom.setDynamicProperty("waifus:pausada", undefined);
+    mom.triggerEvent("waifus:reanudar");
+    setRun(mom, false);
+  }
+  if (!lapMoms.has(mom.id) && mom.getDynamicProperty("waifus:regazo") === true) lapOff(mom);
+  syncCarry(mom);
+}
+
+// --- Cargar a las hijas (1 en cuna, 2 una en cada brazo, o en el regazo) -----------------
+const lapMoms = new Set(); // mamás sentadas a la mesa con las niñas en el regazo
+const lapKids = new Map(); // hija -> mamá en cuyo regazo está
+const toLap = new Set(); // hijas caminando hacia el regazo de mamá
+function momRiders(mom) {
+  try {
+    return (mom.getComponent("minecraft:rideable")?.getRiders() ?? []).filter((r) => r.typeId === HIJA);
+  } catch {
+    return [];
+  }
+}
+/** Pose de mamá y de cada niña según cuántas lleva. */
+function syncCarry(mom) {
+  if (!mom || !mom.isValid) return;
+  const riders = momRiders(mom);
+  const n = riders.length;
+  const lap = lapMoms.has(mom.id);
+  let carga = n === 0 ? 0 : lap ? 3 : n === 1 ? 1 : 2;
+  if (n === 0 && bedState.get(mom.id)?.phase === "duerme" && mom.getProperty("waifus:carga") === 4) carga = 4; // abrazando en la cama
+  try {
+    if (mom.getProperty("waifus:carga") !== carga) mom.setProperty("waifus:carga", carga);
+  } catch {
+    // ignorar
+  }
+  for (const r of riders) {
+    try {
+      if (r.getProperty("waifus:pose") !== carga) r.setProperty("waifus:pose", carga);
+    } catch {
+      // ignorar
+    }
+  }
+}
+function pickUp(mom, k) {
+  let ok = false;
+  try {
+    ok = mom.getComponent("minecraft:rideable")?.addRider(k) === true;
+  } catch {
+    ok = false;
+  }
+  if (ok) {
+    syncCarry(mom);
+    system.runTimeout(() => syncCarry(mom), 1);
+  }
+  return ok;
+}
+function lapOn(mom) {
+  if (lapMoms.has(mom.id)) return;
+  for (const r of momRiders(mom)) dropKid(r);
+  lapMoms.add(mom.id);
+  mom.triggerEvent("waifus:regazo_si");
+  mom.setDynamicProperty("waifus:regazo", true);
+}
+function lapOff(mom) {
+  for (const [kid, m] of lapKids) {
+    if (m !== mom.id) continue;
+    lapKids.delete(kid);
+    const k = world.getEntity(kid);
+    if (k && k.isValid) {
+      dropKid(k);
+      kidFree(k, true);
+      playAt.set(k.id, now() + 60);
+    }
+  }
+  for (const r of momRiders(mom)) dropKid(r);
+  lapMoms.delete(mom.id);
+  mom.triggerEvent("waifus:regazo_no");
+  mom.setDynamicProperty("waifus:regazo", undefined);
+  system.runTimeout(() => syncCarry(mom), 1);
+}
+
+// --- Mamá persigue a su hija y la trae de vuelta contigo --------------------------------
+const gameCheck = new Map(); // mamá -> tick en que puede haber travesura o escondidas
+const ESCAPE_LINES = ["¡Jijiji! ¡Me voy a explorar!", "¡Atrápame, mamá!", "¡Mira, una mariposa! ¡Voy por ella!"];
+const KID_TIRED = ["*jadea* ...¡me cansé! ¡Jijiji!", "¡Ya no puedo correr más!"];
+
+/** @param {import("@minecraft/server").Entity} mom */
+/** Mamá suelta todo para ir por su hija. */
+function momDropAll(mom) {
+  if (fishActive.has(mom.id)) fishStop(mom);
+  if (seated.has(mom.id)) unseat(mom);
+  if (bedState.has(mom.id)) bedLeave(mom);
+  campRelease(mom);
+  fighting.delete(mom.id); // las peleas de broma pescando sí las deja
+  if (getState(mom) === ST_SLEEP) wakeUp(mom);
+  if (getState(mom) !== ST_IDLE) mom.setProperty(STATE, ST_IDLE);
+  busyUntil.set(mom.id, 0);
+  if (mom.getProperty(SITTING) === true) mom.triggerEvent("waifus:stand");
+  sleepPose.delete(mom.id);
+}
+function momCanFetch(mom) {
+  return (
+    isTamed(mom) &&
+    getState(mom) === ST_IDLE &&
+    !inCombat(mom) &&
+    !fishActive.has(mom.id) &&
+    !fighting.has(mom.id) &&
+    !fetchingMoms.has(mom.id) &&
+    !games.has(mom.id) &&
+    !bedState.has(mom.id) &&
+    (rageUntil.get(mom.id) ?? 0) <= now() &&
+    !ridingOn(mom)
+  );
+}
+
+/** Un lugar donde pararse cerca de (x, y, z): pies y cabeza libres, suelo firme. */
+function standAt(dim, x, y, z) {
+  for (const dy of [0, 1, -1]) {
+    const fy = Math.floor(y) + dy;
+    try {
+      const feet = dim.getBlock({ x: Math.floor(x), y: fy, z: Math.floor(z) });
+      const head = dim.getBlock({ x: Math.floor(x), y: fy + 1, z: Math.floor(z) });
+      const below = dim.getBlock({ x: Math.floor(x), y: fy - 1, z: Math.floor(z) });
+      if (feet && head && below && !solid(feet) && !solid(head) && !feet.isLiquid && (solid(below) || below.typeId.includes("slab") || below.typeId.startsWith("waifus:")))
+        return { x, y: fy, z };
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+/** @param {import("@minecraft/server").Entity} k @param {import("@minecraft/server").Entity} mom @param {boolean} prank se va a explorar a propósito */
+function startChase(k, mom, owner, t, prank) {
+  const momSeat = seated.get(mom.id);
+  const sat = mom.getProperty(SITTING) === true;
+  if (momSeat) {
+    seated.delete(mom.id);
+    lapOff(mom);
+  }
+  if (sat || momSeat) mom.triggerEvent("waifus:stand");
+  campRelease(mom);
+  dropKid(k);
+  stopMove(k);
+  kidStand(k);
+  momHold(mom, true);
+  fetchingMoms.add(mom.id);
+  fetches.set(k.id, {
+    mom: mom.id,
+    phase: prank ? "escapa" : "persigue",
+    home: { ...mom.location },
+    momSeat,
+    sat,
+    owner: owner?.id,
+    start: t,
+    tiredAt: t + rnd(120, 200),
+    until: t + 1200,
+    dir: Math.random() * Math.PI * 2,
+  });
+  const cfg = WAIFUS[mom.typeId];
+  if (owner && dist(owner.location, k.location) < 24) {
+    owner.onScreenDisplay.setActionBar(prank ? `§d${kidName(k)}: §f${pick(ESCAPE_LINES)}` : `${cfg.color}${cfg.name}: §f${pick(FETCH_LINES)}`);
+  }
+}
+
+/** Termina la persecución. Si `putBack`, mamá la baja (y si estaban a la mesa, se vuelve a sentar). */
+function endFetch(kidId, putBack) {
+  const f = fetches.get(kidId);
+  if (!f) return;
+  fetches.delete(kidId);
+  fetchingMoms.delete(f.mom);
+  const mom = world.getEntity(f.mom);
+  const k = world.getEntity(kidId);
+  if (k && k.isValid) {
+    setRun(k, false);
+    dropKid(k);
+    kidFree(k, true);
+    if (k.getProperty("waifus:quieta") === 0) k.triggerEvent("waifus:jugar");
+    carryCd.set(k.id, now() + 600);
+    playAt.set(k.id, now() + 100);
+  }
+  if (!mom || !mom.isValid) return;
+  setRun(mom, false);
+  momHold(mom, false);
+  if (!putBack || !k || !k.isValid) return;
+  // Mamá vuelve a su silla (la mesa sienta a la niña en su regazo) o a sentarse si la tenías esperando.
+  const chairFree = f.momSeat && ![...seated.values()].some((s) => s.chair === f.momSeat.chair);
+  if (chairFree && !seated.has(mom.id)) {
+    mom.triggerEvent("waifus:sit");
+    try {
+      mom.teleport(f.momSeat.loc, { facingLocation: f.momSeat.table });
+    } catch {
+      // ignorar
+    }
+    seated.set(mom.id, f.momSeat);
+  } else if (f.sat) mom.triggerEvent("waifus:sit");
+  const cfg = WAIFUS[mom.typeId];
+  const owner = typeof f.owner === "string" ? world.getAllPlayers().find((p) => p.id === f.owner) : undefined;
+  hearts(k, 2);
+  if (owner && dist(owner.location, mom.location) < 20) owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name}: §f${pick(PUTBACK_LINES)}`);
+}
+
+function chaseTick(t) {
+  for (const [kidId, f] of fetches) {
+    const k = world.getEntity(kidId);
+    const mom = world.getEntity(f.mom);
+    if (!k || !k.isValid || !mom || !mom.isValid || t > f.until || inCombat(mom) || kidScared.has(kidId)) {
+      endFetch(kidId, false);
+      continue;
+    }
+    const owner = typeof f.owner === "string" ? world.getAllPlayers().find((p) => p.id === f.owner) : undefined;
+    const cfg = WAIFUS[mom.typeId];
+    if (f.phase === "escapa") {
+      // Se va a explorar; cuando ya se alejó, mamá sale tras ella.
+      const l = k.location;
+      walkTo(k, { x: l.x + Math.cos(f.dir) * 3, y: l.y, z: l.z + Math.sin(f.dir) * 3 }, 0.17);
+      setRun(k, true);
+      if (dist(mom.location, l) > 7 || t - f.start > 120) {
+        f.phase = "persigue";
+        f.tiredAt = t + rnd(100, 180);
+        if (owner && dist(owner.location, mom.location) < 24) owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name}: §f${pick(FETCH_LINES)}`);
+      }
+      continue;
+    }
+    if (f.phase === "persigue") {
+      // Mamá corre más rápido que la niña, que huye riéndose hasta cansarse.
+      const d = walkTo(mom, k.location, 0.25, 0.9);
+      setRun(mom, true);
+      if (t < f.tiredAt) {
+        const l = k.location;
+        const ax = l.x - mom.location.x;
+        const az = l.z - mom.location.z;
+        const a = Math.hypot(ax, az) || 1;
+        const wob = Math.sin(t / 9) * 0.8;
+        walkTo(k, { x: l.x + (ax / a) * 2 - (az / a) * wob, y: l.y, z: l.z + (az / a) * 2 + (ax / a) * wob }, 0.17);
+        setRun(k, true);
+        if (t % 25 === 0) particle(k.dimension, "minecraft:note_particle", { x: l.x, y: l.y + 1.2, z: l.z });
+      } else {
+        if (t === f.tiredAt && owner && dist(owner.location, k.location) < 24) owner.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f${pick(KID_TIRED)}`);
+        walkTo(k, k.location, 0, 1);
+        setRun(k, false);
+      }
+      if (d > 1.4) continue;
+      if (!pickUp(mom, k)) {
+        endFetch(kidId, false);
+        continue;
+      }
+      setRun(k, false);
+      f.phase = "regresa";
+      hearts(mom, 3);
+      sound(mom.dimension, "random.pop", mom.location, 0.6, 1.6);
+      if (owner && dist(owner.location, mom.location) < 24) {
+        owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name}: §f${pick(CAUGHT_LINES)}  §d${kidName(k)}: §f${pick(KID_CAUGHT)}`);
+      }
+      continue;
+    }
+    // Con la niña en brazos, de regreso contigo (o a donde estaba si no estás).
+    if (!ridingOn(k)) {
+      endFetch(kidId, false);
+      continue;
+    }
+    const home = owner && dist(owner.location, mom.location) < 64 ? owner.location : f.home;
+    const d = walkTo(mom, home, 0.21, owner ? 2.4 : 0.6);
+    setRun(mom, d > (owner ? 2.4 : 0.6));
+    if (d <= (owner ? 2.4 : 0.6)) endFetch(kidId, true);
+  }
+}
+
+// --- Escondidas -----------------------------------------------------------------------
+/** @type {Map<string, any>} mamá -> juego */
+const games = new Map();
+/** @type {Map<string, { mom: string, spot: import("@minecraft/server").Vector3, hidden: boolean, found: boolean, since: number }>} */
+const hiding = new Map();
+const SEEK_START = ["¡Juguemos a las escondidas! Cuento hasta 30... ¡1, 2, 3...!", "¡A esconderse, niñas! Mamá cuenta hasta 30.", "¡Escondidas! Cierro los ojos... ¡1, 2, 3...!"];
+const KID_HIDE = ["¡Jijiji, a esconderme!", "¡No me vas a encontrar!", "¡Shhh! ¡Papá, no le digas dónde estoy!"];
+const SEEK_GO = ["...28, 29, ¡30! ¡Lista o no, ahí voy!", "¡30! ¿Dónde estarán mis niñas~?", "¡Ahí voy! ¡Más vale que estén bien escondidas!"];
+const SEEK_FOUND = ["¡Te encontré, {k}!", "¡Ajá! ¡Ahí estás, {k}!", "¡Te vi, {k}! ¿Creíste que no te encontraría?"];
+const KID_FOUND = ["¡Noo! ¡Me encontraste!", "¡Jijiji! ¡Otra vez, otra vez!", "¡Hiciste trampa, mamá!"];
+const SEEK_DANGER = ["¡¿Un monstruo?! ¡Niñas, salgan ya, vengan con mamá!", "¡Se acabó el juego! ¡Hay peligro, vengan!"];
+const SEEK_RESCUE = ["¡Te tengo, {k}! Arriba, mi amor, mamá te cuida.", "¡{k}! Ven a mis brazos, rápido."];
+const SEEK_END = ["¡Las encontré a todas! ¡Mamá gana!", "¡Qué buenas escondiéndose! Mamá casi no las encuentra."];
+
+/** Suelo donde pararse (sin subir árboles ni bajar a cuevas). */
+function groundAt(dim, x, y, z) {
+  const bx = Math.floor(x);
+  const bz = Math.floor(z);
+  for (let dy = 2; dy >= -4; dy--) {
+    const fy = Math.floor(y) + dy;
+    try {
+      const below = dim.getBlock({ x: bx, y: fy - 1, z: bz });
+      const feet = dim.getBlock({ x: bx, y: fy, z: bz });
+      const head = dim.getBlock({ x: bx, y: fy + 1, z: bz });
+      if (!below || !feet || !head) return undefined;
+      if (solid(below) && !below.isLiquid && !solid(feet) && !feet.isLiquid && !solid(head)) return { x: bx + 0.5, y: fy, z: bz + 0.5 };
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+/** Un escondite a 8-30 bloques: detrás de un bloque, donde mamá no la vea. */
+function hideSpot(mom) {
+  const dim = mom.dimension;
+  const c = mom.location;
+  const eye = { x: c.x, y: c.y + 1.6, z: c.z };
+  let fallback;
+  for (let i = 0; i < 60; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 8 + Math.random() * 22;
+    const g = groundAt(dim, c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r);
+    if (!g) continue;
+    const dx = g.x - eye.x;
+    const dy = g.y + 0.5 - eye.y;
+    const dz = g.z - eye.z;
+    const d = Math.hypot(dx, dy, dz);
+    let hit;
+    try {
+      hit = dim.getBlockFromRay(eye, { x: dx / d, y: dy / d, z: dz / d }, { maxDistance: d - 0.7, includeLiquidBlocks: false, includePassableBlocks: false });
+    } catch {
+      continue;
+    }
+    if (!hit) continue;
+    // Pegadita a un bloque del lado de mamá: "detrás" de él.
+    const h = Math.hypot(c.x - g.x, c.z - g.z) || 1;
+    let wall;
+    try {
+      wall = dim.getBlock({ x: Math.floor(g.x + ((c.x - g.x) / h) * 0.9), y: g.y, z: Math.floor(g.z + ((c.z - g.z) / h) * 0.9) });
+    } catch {
+      wall = undefined;
+    }
+    if (solid(wall)) return g;
+    fallback ??= g;
+  }
+  return fallback;
+}
+
+function startGame(mom, owner, t) {
+  const kids = mom.dimension
+    .getEntities({ type: HIJA, location: mom.location, maxDistance: 14 })
+    .filter((k) => kidMom(k)?.id === mom.id && !kidScared.has(k.id) && !playerCarry.has(k.id) && !fetches.has(k.id) && !seated.has(k.id) && !lapKids.has(k.id));
+  if (kids.length === 0) return false;
+  const sat = mom.getProperty(SITTING) === true;
+  if (sat) mom.triggerEvent("waifus:stand");
+  campRelease(mom);
+  momHold(mom, true);
+  fetchingMoms.add(mom.id);
+  games.set(mom.id, { kids: kids.map((k) => k.id), owner: owner?.id, phase: "cuenta", start: t, home: { ...mom.location }, sat, urgent: false, until: t + 600 + 2400 });
+  for (const k of kids) {
+    dropKid(k);
+    stopMove(k);
+    kidStand(k);
+    hiding.set(k.id, { mom: mom.id, spot: hideSpot(mom) ?? { ...k.location }, hidden: false, found: false, since: t });
+  }
+  const cfg = WAIFUS[mom.typeId];
+  if (owner) {
+    owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name}: §f${pick(SEEK_START)}  §d${kidName(kids[0])}: §f${pick(KID_HIDE)}`);
+    sound(owner.dimension, "random.orb", owner.location, 0.5, 1.4);
+  }
+  return true;
+}
+
+/** La hija se sale del juego (por ejemplo, salió corriendo por un monstruo). */
+function leaveGame(k) {
+  const h = hiding.get(k.id);
+  if (!h) return;
+  hiding.delete(k.id);
+  setRun(k, false);
+  const g = games.get(h.mom);
+  if (g) g.kids = g.kids.filter((id) => id !== k.id);
+}
+
+function endGame(momId) {
+  const g = games.get(momId);
+  if (!g) return;
+  games.delete(momId);
+  fetchingMoms.delete(momId);
+  const mom = world.getEntity(momId);
+  for (const id of g.kids) {
+    hiding.delete(id);
+    const k = world.getEntity(id);
+    if (!k || !k.isValid) continue;
+    setRun(k, false);
+    if (ridingOn(k)) carryUntil.set(k.id, now() + 100);
+    else {
+      setQuieta(k, 0);
+      kidFree(k, true);
+      k.triggerEvent("waifus:jugar");
+    }
+    playAt.set(k.id, now() + 60);
+  }
+  if (!mom || !mom.isValid) return;
+  setRun(mom, false);
+  momHold(mom, false);
+  if (g.sat && !inCombat(mom)) mom.triggerEvent("waifus:sit");
+}
+
+function gameTick(t) {
+  for (const [momId, g] of games) {
+    const mom = world.getEntity(momId);
+    if (!mom || !mom.isValid || t > g.until) {
+      endGame(momId);
+      continue;
+    }
+    const owner = typeof g.owner === "string" ? world.getAllPlayers().find((p) => p.id === g.owner) : undefined;
+    const kids = g.kids.map((id) => world.getEntity(id)).filter((k) => k && k.isValid && hiding.has(k.id));
+    if (kids.length === 0) {
+      endGame(momId);
+      continue;
+    }
+    const cfg = WAIFUS[mom.typeId];
+    const say = (text) => {
+      if (owner && dist(owner.location, mom.location) < 40) owner.onScreenDisplay.setActionBar(text);
+    };
+    // Un monstruo pegado a mamá: pelea (y la persecución las traerá después).
+    if (enemiesNear(mom, mom.location, 6, undefined).length > 0) {
+      endGame(momId);
+      continue;
+    }
+    // Algo hostil cerca de mamá o de una niña: se acaba el juego y mamá corre a buscarlas.
+    if (!g.urgent && t % 10 === 0) {
+      const danger = [mom, ...kids].some((e) =>
+        e.dimension.getEntities({ location: e.location, maxDistance: 16, families: ["monster"] }).some((m) => !m.hasComponent("minecraft:is_tamed")),
+      );
+      if (danger) {
+        g.urgent = true;
+        g.phase = "busca";
+        say(`${cfg.color}${cfg.name}: §c${pick(SEEK_DANGER)}`);
+        sound(mom.dimension, "mob.wolf.growl", mom.location, 0.8, 1.4);
+      }
+    }
+    if (g.phase === "cuenta") {
+      // Mamá cuenta con los ojos tapados; las niñas corren a esconderse.
+      for (const k of kids) {
+        const h = hiding.get(k.id);
+        if (!h || h.hidden) continue;
+        const d = walkTo(k, h.spot, 0.2, 0.45);
+        setRun(k, d > 0.45);
+        if (d <= 0.45 || t - h.since > 320) {
+          h.hidden = true;
+          setRun(k, false);
+          setQuieta(k, 1); // agachadita, escondida
+        }
+      }
+      const n = Math.floor((t - g.start) / 20);
+      if ((t - g.start) % 200 === 0 && n > 0 && n < 30) say(`${cfg.color}${cfg.name}: §7...${n}...`);
+      if (t - g.start >= 600) {
+        g.phase = "busca";
+        say(`${cfg.color}${cfg.name}: §f${pick(SEEK_GO)}`);
+      }
+      continue;
+    }
+    if (g.phase === "busca") {
+      // Las que ya encontró la siguen (o van en sus brazos si había peligro).
+      for (const k of kids) {
+        const h = hiding.get(k.id);
+        if (!h?.found || ridingOn(k)) continue;
+        const d = walkTo(k, behind(mom, k), 0.26, 0.6);
+        setRun(k, d > 0.6);
+      }
+      const left = kids.filter((k) => !hiding.get(k.id)?.found).sort((a, b) => dist(a.location, mom.location) - dist(b.location, mom.location));
+      if (left.length === 0) {
+        g.phase = "vuelve";
+        if (!g.urgent) say(`${cfg.color}${cfg.name}: §f${pick(SEEK_END)}`);
+        continue;
+      }
+      const k = left[0];
+      const d = walkTo(mom, k.location, g.urgent ? 0.3 : 0.19, 1.2);
+      setRun(mom, d > 1.2);
+      if (d > 1.5) continue;
+      const h = hiding.get(k.id);
+      if (!h) continue;
+      h.found = true;
+      if (g.urgent && pickUp(mom, k)) {
+        say(`${cfg.color}${cfg.name}: §f${pick(SEEK_RESCUE).replaceAll("{k}", kidName(k))}`);
+        hearts(mom, 2);
+      } else {
+        kidStand(k);
+        try {
+          k.applyImpulse({ x: 0, y: 0.45, z: 0 });
+        } catch {
+          // ignorar
+        }
+        particle(k.dimension, "minecraft:note_particle", { x: k.location.x, y: k.location.y + 1.2, z: k.location.z });
+        say(`${cfg.color}${cfg.name}: §f${pick(SEEK_FOUND).replaceAll("{k}", kidName(k))}  §d${kidName(k)}: §f${pick(KID_FOUND)}`);
+        sound(k.dimension, "random.pop", k.location, 0.6, 1.8);
+      }
+      continue;
+    }
+    // De regreso contigo (o a donde estaban), con las niñas detrás o en brazos.
+    for (const k of kids) {
+      if (ridingOn(k)) continue;
+      const d = walkTo(k, behind(mom, k), 0.26, 0.6);
+      setRun(k, d > 0.6);
+    }
+    const home = owner && dist(owner.location, mom.location) < 64 ? owner.location : g.home;
+    const stopAt = owner ? 2.5 : 0.8;
+    const d = walkTo(mom, home, g.urgent ? 0.26 : 0.2, stopAt);
+    setRun(mom, d > stopAt);
+    if (d <= stopAt) endGame(momId);
+  }
+}
+
+// Cada tick: persecuciones, escondidas y los pasos pedidos por kidTick.
+system.runInterval(() => {
+  if (fetches.size === 0 && games.size === 0 && movers.size === 0) return;
+  const t = now();
+  try {
+    if (fetches.size) chaseTick(t);
+    if (games.size) gameTick(t);
+    for (const [id, m] of movers) {
+      const e = m.e;
+      if (!e.isValid || t > m.until || ridingOn(e)) {
+        movers.delete(id);
+        walkRec.delete(id);
+        if (e.isValid) setRun(e, false);
+        continue;
+      }
+      const to = typeof m.target === "function" ? m.target() : "location" in m.target ? (m.target.isValid ? m.target.location : undefined) : m.target;
+      if (!to) {
+        stopMove(e);
+        continue;
+      }
+      const d = walkTo(e, to, m.speed, m.stop);
+      setRun(e, d > m.stop);
+    }
+  } catch (err) {
+    const key = "familia-mov" + String(err).split("\n")[0];
+    if (!reported.has(key)) {
+      reported.add(key);
+      console.warn(`[Waifus] Error moviendo a la familia: ${err && err.stack ? err.stack : err}`);
+    }
+  }
+}, 1);
+
+// --- Mesa familiar ---------------------------------------------------------------
+/** Busca un bloque por id cerca de un punto. */
+function findBlocks(dim, c, r, h, id) {
+  const out = [];
+  for (let x = -r; x <= r; x++)
+    for (let y = -h; y <= h; y++)
+      for (let z = -r; z <= r; z++) {
+        let b;
+        try {
+          b = dim.getBlock({ x: Math.floor(c.x) + x, y: Math.floor(c.y) + y, z: Math.floor(c.z) + z });
+        } catch {
+          continue;
+        }
+        if (b && b.typeId === id) out.push(b);
+      }
+  return out;
+}
+
+/** @param {import("@minecraft/server").Entity} e */
+function unseat(e) {
+  const s = seated.get(e.id);
+  seated.delete(e.id);
+  if (!s || !e.isValid) return;
+  if (e.typeId === HIJA) setQuieta(e, 0);
+  else {
+    if (lapMoms.has(e.id)) lapOff(e);
+    if (e.getProperty(SITTING) === true) e.triggerEvent("waifus:stand");
+  }
+}
+
+/** @param {import("@minecraft/server").Player} p @param {number} t */
+function tableTick(p, t) {
+  const mine = [...seated].filter(([, s]) => s.pid === p.id);
+  const still = ownerStillFor(p, t) >= 40;
+  const table = still ? findBlocks(p.dimension, p.location, 3, 1, "waifus:mesa")[0] : undefined;
+  const tablePos = table ? { x: table.x + 0.5, y: table.y + 0.5, z: table.z + 0.5 } : undefined;
+
+  // Te alejaste de la mesa: todas se levantan.
+  if (mine.length > 0 && mine.some(([, s]) => dist(p.location, s.loc) > 7)) {
+    for (const [id] of mine) {
+      const e = world.getEntity(id);
+      if (e) unseat(e);
+      else seated.delete(id);
+    }
+    return;
+  }
+
+  const chairs = !tablePos ? [] : findBlocks(p.dimension, tablePos, 3, 1, "waifus:silla");
+  const taken = new Set([...seated.values()].map((s) => s.chair));
+  // Las sillas donde está sentado un jugador tampoco están libres.
+  if (tablePos) for (const a of p.dimension.getEntities({ type: ASIENTO, location: tablePos, maxDistance: 6 })) taken.add(chairKey(a.location));
+  const free = chairs.filter((c) => !taken.has(`${c.x},${c.y},${c.z}`));
+  if (free.length > 0) {
+    const moms = p.dimension.getEntities({ families: ["waifu"], location: tablePos, maxDistance: 16 }).filter(
+      (w) => WAIFUS[w.typeId] && isTamed(w) && ownerOf(w)?.id === p.id && getState(w) !== ST_SLEEP && !inCombat(w) && !fishActive.has(w.id) && !fetchingMoms.has(w.id) && !bedState.has(w.id) && w.getProperty(SITTING) !== true,
+    );
+    const atTable = new Set([...moms.map((w) => w.id), ...[...seated].filter(([, s]) => s.pid === p.id).map(([id]) => id)]);
+    const family = [
+      ...moms,
+      // Solo las hijas cuya mamá no está a la mesa ocupan una silla.
+      ...p.dimension
+        .getEntities({ families: ["waifu_hija"], location: tablePos, maxDistance: 16 })
+        .filter((k) => kidOwner(k)?.id === p.id && !kidScared.has(k.id) && !playerCarry.has(k.id) && !fetches.has(k.id) && !hiding.has(k.id) && !lapKids.has(k.id) && !atTable.has(String(k.getDynamicProperty(MADRE_PROP)))),
+    ].filter((e) => !seated.has(e.id));
+    let first = mine.length === 0;
+    for (const c of free) {
+      if (family.length === 0) break;
+      const seat = { x: c.x + 0.5, y: c.y + 0.63, z: c.z + 0.5 };
+      if (!tablePos) break;
+      family.sort((a, b) => dist(a.location, seat) - dist(b.location, seat));
+      const e = family.shift();
+      if (e.typeId === HIJA) {
+        dropKid(e);
+        setQuieta(e, 1);
+      } else {
+        campRelease(e);
+        e.triggerEvent("waifus:sit");
+      }
+      try {
+        e.teleport(seat, { facingLocation: tablePos });
+      } catch {
+        // ignorar
+      }
+      seated.set(e.id, { loc: seat, chair: `${c.x},${c.y},${c.z}`, pid: p.id, table: tablePos });
+      if (first) {
+        first = false;
+        p.onScreenDisplay.setActionBar("§6🍽 ¡Hora de comer en familia!");
+        sound(p.dimension, "random.orb", p.location, 0.6, 1.2);
+      }
+    }
+  }
+
+  // Se quedan en su silla y platican.
+  const now2 = [...seated].filter(([, s]) => s.pid === p.id);
+  for (const [id, s] of now2) {
+    const e = world.getEntity(id);
+    if (!e || !e.isValid) {
+      seated.delete(id);
+      continue;
+    }
+    if (e.typeId !== HIJA && (inCombat(e) || campDanger(e))) {
+      unseat(e);
+      continue;
+    }
+    if (dist(e.location, s.loc) > 0.4) {
+      try {
+        e.teleport(s.loc, { facingLocation: s.table });
+      } catch {
+        // ignorar
+      }
+    }
+  }
+  // Las hijas, en el regazo de su mamá (caminan hasta ella y mamá las sube).
+  for (const [id] of now2) {
+    const mom = world.getEntity(id);
+    if (!mom || !mom.isValid || mom.typeId === HIJA) continue;
+    const kids = mom.dimension
+      .getEntities({ type: HIJA, location: mom.location, maxDistance: 16 })
+      .filter((k) => kidMom(k)?.id === mom.id && !kidScared.has(k.id) && !playerCarry.has(k.id) && !fetches.has(k.id) && !hiding.has(k.id) && !seated.has(k.id));
+    if (kids.length === 0) continue;
+    if (!lapMoms.has(mom.id)) {
+      lapOn(mom); // el regazo queda listo para la siguiente vuelta
+      continue;
+    }
+    for (const k of kids) {
+      if (lapKids.get(k.id) === mom.id) continue;
+      if (ridingOn(k)?.id === mom.id) {
+        lapKids.set(k.id, mom.id);
+        syncCarry(mom);
+        continue;
+      }
+      if (dist(k.location, mom.location) < 1.8) {
+        dropKid(k);
+        stopMove(k);
+        toLap.delete(k.id);
+        setQuieta(k, 0);
+        if (pickUp(mom, k)) {
+          lapKids.set(k.id, mom.id);
+          if (Math.random() < 0.5) p.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f¡Yo me siento con mamá!`);
+        }
+      } else {
+        toLap.add(k.id);
+        kidFree(k, false);
+        moveTo(k, mom, 0.25, 14, 1.0);
+      }
+    }
+  }
+  // Comen de los platos que tengan enfrente (las niñas, desde el regazo de mamá).
+  const lapHere = [...lapKids].filter(([, m]) => seated.get(m)?.pid === p.id).map(([kid, m]) => /** @type {[string, any]} */ ([kid, seated.get(m)]));
+  for (const [id, s] of [...now2, ...lapHere]) {
+    if (t < (eatAt.get(id) ?? t + 1)) {
+      if (!eatAt.has(id)) eatAt.set(id, t + rnd(100, 240));
+      continue;
+    }
+    eatAt.set(id, t + rnd(300, 500));
+    const e = world.getEntity(id);
+    if (e && e.isValid) familyEats(e, s.loc, p);
+  }
+
+  const talkers = [...now2, ...lapHere];
+  if (talkers.length >= 2 && t >= (tableTalk.get(p.id) ?? t + 1)) {
+    const [id] = pick(talkers);
+    const e = world.getEntity(id);
+    if (e) {
+      const cfg = WAIFUS[e.typeId];
+      const who = cfg ? `${cfg.color}${cfg.name}` : `§d${kidName(e)}`;
+      p.onScreenDisplay.setActionBar(`${who}: §f${pick(e.typeId === HIJA ? PLAY_LINES.concat(TABLE_LINES) : TABLE_LINES)}`);
+      if (cfg) gainAff(e, 1);
+    }
+  }
+  if (!tableTalk.has(p.id) || t >= (tableTalk.get(p.id) ?? 0)) tableTalk.set(p.id, t + rnd(240, 400));
+}
+
+system.runInterval(() => {
+  const t = now();
+  for (const id of ["overworld", "nether", "the_end"]) {
+    for (const k of world.getDimension(id).getEntities({ type: HIJA })) {
+      try {
+        kidTick(k, t);
+      } catch (err) {
+        reportError(k, err);
+      }
+    }
+  }
+  rageEnd(t);
+  if (t % 20 < 10) {
+    for (const p of world.getAllPlayers()) {
+      try {
+        birthTick(p);
+        tableTick(p, t);
+      } catch (err) {
+        const key = "familia" + String(err).split("\n")[0];
+        if (!reported.has(key)) {
+          reported.add(key);
+          console.warn(`[Waifus] Error en familia: ${err && err.stack ? err.stack : err}`);
+        }
+      }
+    }
+  }
+}, 10);
+
+// Prueba: /scriptevent waifus:hija  -> la waifu domada más cercana tiene una hija ya (sin anillo ni espera).
+system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+  if (id !== "waifus:hija" || !sourceEntity || sourceEntity.typeId !== "minecraft:player") return;
+  const p = /** @type {import("@minecraft/server").Player} */ (sourceEntity);
+  const w = p.dimension
+    .getEntities({ families: ["waifu"], location: p.location, maxDistance: 8 })
+    .filter((e) => WAIFUS[e.typeId] && isTamed(e) && ownerOf(e)?.id === p.id)
+    .sort((a, b) => dist(a.location, p.location) - dist(b.location, p.location))[0];
+  if (!w) return p.sendMessage("§e[Waifus] Acércate (8 bloques) a una waifu domada por ti.");
+  if (NO_HIJAS.has(w.typeId)) return p.sendMessage(`§e[Waifus] ${WAIFUS[w.typeId].name} es menor en su serie: no tiene hijas, pero juega con las de las demás.`);
+  if (Number(w.getDynamicProperty(HIJAS_PROP) ?? 0) >= MAX_HIJAS) return p.sendMessage(`§e[Waifus] ${WAIFUS[w.typeId].name} ya tiene ${MAX_HIJAS} hijas.`);
+  spawnDaughter(w, p);
+});
+
+// --- Disparos de las waifus que pelean a distancia ---------------------------------------
+const DISPARO = "waifus:disparo";
+/** Estela de cada una. */
+const SHOT_TRAIL = {
+  "waifus:megumin": "waifu:megumin_chispazo",
+  "waifus:citlali": "waifu:cit_escarcha",
+  "waifus:columbina": "waifu:col_pluma",
+  "waifus:ganyu": "waifu:ganyu_flecha",
+  "waifus:kurumi": "waifu:kurumi_bala",
+  "waifus:kurumi_clone": "waifu:kurumi_bala",
+  "waifus:mona": "waifu:mona_burbuja",
+  "waifus:rias": "waifu:rias_estela",
+  "waifus:yae_miko": "waifu:yae_chispa",
+};
+/** Daño del disparo normal (el mismo que su golpe). */
+const SHOT_DMG = {
+  "waifus:megumin": 5,
+  "waifus:citlali": 6,
+  "waifus:columbina": 6,
+  "waifus:ganyu": 5,
+  "waifus:kurumi": 6,
+  "waifus:kurumi_clone": 6,
+  "waifus:mona": 6,
+  "waifus:rias": 8,
+  "waifus:yae_miko": 6,
+};
+const SHOT_SND = { "waifus:ganyu": ["random.bow", 1.2], "waifus:kurumi": ["firework.blast", 1.6], "waifus:kurumi_clone": ["firework.blast", 1.4] };
+/** @type {Map<string, { e: import("@minecraft/server").Entity, type: string | undefined, until: number }>} */
+const shots = new Map();
+
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  if (entity.typeId !== DISPARO) return;
+  let w;
+  try {
+    w = entity.getComponent("minecraft:projectile")?.owner;
+  } catch {
+    w = undefined;
+  }
+  shots.set(entity.id, { e: entity, type: w?.typeId, until: now() + 60 });
+  if (w && w.isValid) {
+    const [snd, pitch] = SHOT_SND[w.typeId] ?? ["mob.blaze.shoot", 1.7];
+    sound(w.dimension, snd, w.location, 0.5, pitch);
+    const fx = FX[w.typeId];
+    if (fx) particle(w.dimension, "waifu:" + fx.cast, front(w, 0.7));
+  }
+});
+
+// La estela del disparo (y se borra si no le pegó a nada).
+system.runInterval(() => {
+  if (shots.size === 0) return;
+  const t = now();
+  for (const [id, s] of shots) {
+    if (!s.e.isValid) {
+      shots.delete(id);
+      continue;
+    }
+    if (t > s.until) {
+      shots.delete(id);
+      try {
+        s.e.remove();
+      } catch {
+        // ignorar
+      }
+      continue;
+    }
+    if (!s.type) {
+      try {
+        s.type = s.e.getComponent("minecraft:projectile")?.owner?.typeId;
+      } catch {
+        // ignorar
+      }
+    }
+    try {
+      particle(s.e.dimension, (s.type && SHOT_TRAIL[s.type]) ?? "minecraft:basic_crit_particle", s.e.location);
+    } catch {
+      // ignorar
+    }
+  }
+}, 1);
+
+/** ¿Es aliada de quien disparó? (No se lastiman entre ellas, ni a ti si es tuya.) */
+function shotAlly(w, e) {
+  if (WAIFUS[e.typeId] || e.typeId === HIJA || e.typeId === CLONE || e.typeId === ASIENTO) return true;
+  if (e.hasComponent("minecraft:is_tamed")) return true;
+  if (e.typeId === "minecraft:player") return WAIFUS[w.typeId] ? isTamed(w) : true;
+  return false;
+}
+
+world.afterEvents.projectileHitEntity.subscribe((ev) => {
+  let mine = false;
+  try {
+    mine = ev.projectile.typeId === DISPARO;
+  } catch {
+    mine = false;
+  }
+  if (!mine) return;
+  const w = ev.source;
+  const hit = ev.getEntityHit()?.entity;
+  if (!w || !w.isValid || !hit || !hit.isValid || hit.id === w.id || shotAlly(w, hit)) return;
+  damage(w, hit, SHOT_DMG[w.typeId] ?? 5, EntityDamageCause.projectile);
+  markEnemy(w, hit);
+  if (WAIFUS[w.typeId]) {
+    colWake(w, hit);
+    monaOnHit(w, hit);
+  }
+});
+
+// Pruebas:
+//   /scriptevent waifus:escondite  -> la mamá más cercana juega a las escondidas con sus hijas.
+//   /scriptevent waifus:travesura  -> la hija más cercana se va a explorar y su mamá la persigue.
+system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+  if ((id !== "waifus:escondite" && id !== "waifus:travesura") || !sourceEntity || sourceEntity.typeId !== "minecraft:player") return;
+  const p = /** @type {import("@minecraft/server").Player} */ (sourceEntity);
+  const t = now();
+  const kids = p.dimension
+    .getEntities({ type: HIJA, location: p.location, maxDistance: 16 })
+    .filter((k) => kidOwner(k)?.id === p.id && kidMom(k))
+    .sort((a, b) => dist(a.location, p.location) - dist(b.location, p.location));
+  const k = kids[0];
+  const mom = k && kidMom(k);
+  if (!k || !mom) return p.sendMessage("§e[Waifus] Acércate (16 bloques) a una de tus hijas con su mamá cerca.");
+  if (fetches.has(k.id) || games.has(mom.id)) return p.sendMessage("§e[Waifus] Ya están jugando.");
+  if (seated.has(mom.id)) unseat(mom);
+  if (id === "waifus:escondite") {
+    if (!startGame(mom, p, t)) p.sendMessage("§e[Waifus] Ahora no pueden jugar (¿hay monstruos cerca?).");
+  } else startChase(k, mom, p, t, true);
+});
+
+// --- Camas: de noche cada waifu va a su cama; las mamás llevan a sus hijas y duermen juntas ----
+const BEDS_PROP = "waifus:camas";
+/** Hacia dónde mira el pie de la cama (hacia quien la puso). La cabecera queda del lado contrario. */
+const BED_FRONT = { north: { x: 0, z: -1 }, south: { x: 0, z: 1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } };
+/** @type {Map<string, { key: string, phase: string, since: number, sat?: boolean }>} waifu -> su cama */
+const bedState = new Map();
+const BED_GO = ["¡A la cama! Hoy duermo en la camita rosa~", "*bosteza* ...me voy a dormir, ¿sí?", "Buenas noches~ no tardes en acostarte tú también."];
+const BED_KIDS = ["¡Niñas, a dormir! Vengan con mamá~", "Hora de la camita, mis amores. Arriba~", "¿Quién tiene sueñito? ¡Vamos a la cama!"];
+
+/** @returns {[string, number, number, number, number, number][]} [dim, x, y, z del pie, cabecera x, cabecera z] */
+function beds() {
+  try {
+    const v = world.getDynamicProperty(BEDS_PROP);
+    return typeof v === "string" ? JSON.parse(v) : [];
+  } catch {
+    return [];
+  }
+}
+function saveBeds(list) {
+  world.setDynamicProperty(BEDS_PROP, JSON.stringify(list.slice(-128)));
+}
+const bedKey = (e) => `${e[0]}|${e[1]}|${e[2]}|${e[3]}`;
+function addBed(dimId, foot, h) {
+  const list = beds().filter((e) => !(e[0] === dimId && e[1] === foot.x && e[2] === foot.y && e[3] === foot.z));
+  list.push([dimId, foot.x, foot.y, foot.z, h.x, h.z]);
+  saveBeds(list);
+}
+function removeBed(dimId, foot) {
+  saveBeds(beds().filter((e) => !(e[0] === dimId && e[1] === foot.x && e[2] === foot.y && e[3] === foot.z)));
+}
+/** La cama (si sigue ahí). @param {import("@minecraft/server").Dimension} dim */
+function bedInfo(e, dim) {
+  try {
+    const b = dim.getBlock({ x: e[1], y: e[2], z: e[3] });
+    if (b && b.typeId !== "waifus:cama") {
+      removeBed(e[0], { x: e[1], y: e[2], z: e[3] });
+      return undefined;
+    }
+  } catch {
+    // chunk sin cargar: se queda en la lista
+  }
+  return { key: bedKey(e), foot: { x: e[1], y: e[2], z: e[3] }, h: { x: e[4], z: e[5] } };
+}
+function bedGet(key, dim) {
+  const e = beds().find((x) => bedKey(x) === key);
+  return e && e[0] === dim.id ? bedInfo(e, dim) : undefined;
+}
+// --- Cama tipo aldeano: cada waifu elige su cama; de noche va sola y duerme hasta que amanece ---
+const MY_BED = "waifus:micama"; // la cama que eligió (clave "dim|x|y|z")
+const bedScanAt = new Map(); // zona -> tick del último escaneo
+/** Busca Camas Waifu alrededor de un punto y anota las que falten en la lista. */
+function scanBeds(dim, l) {
+  const t = now();
+  const zone = `${dim.id}|${Math.floor(l.x / 16)}|${Math.floor(l.z / 16)}`;
+  if (t - (bedScanAt.get(zone) ?? -9999) < 200) return;
+  bedScanAt.set(zone, t);
+  const x = Math.floor(l.x);
+  const y = Math.floor(l.y);
+  const z = Math.floor(l.z);
+  let found;
+  try {
+    found = dim.getBlocks(new BlockVolume({ x: x - 24, y: y - 6, z: z - 24 }, { x: x + 24, y: y + 6, z: z + 24 }), { includeTypes: ["waifus:cama"] }, true);
+  } catch {
+    return;
+  }
+  const known = new Set(beds().map(bedKey));
+  for (const loc of found.getBlockLocationIterator()) {
+    let b;
+    try {
+      b = dim.getBlock(loc);
+    } catch {
+      continue;
+    }
+    if (!b || b.typeId !== "waifus:cama") continue;
+    const perm = /** @type {any} */ (b.permutation);
+    if (perm.getState("waifus:cabecera") === true) continue;
+    const f = BED_FRONT[String(perm.getState("minecraft:cardinal_direction") ?? "north")] ?? BED_FRONT.north;
+    if (!known.has(`${dim.id}|${b.x}|${b.y}|${b.z}`)) addBed(dim.id, b.location, { x: -f.x, z: -f.z });
+  }
+}
+/** Camas que ya eligieron otras waifus (cargadas en el mundo). */
+function takenBeds(w) {
+  const taken = new Set([...bedState].filter(([id]) => id !== w.id).map(([, s]) => s.key));
+  for (const o of w.dimension.getEntities({ families: ["waifu"], location: w.location, maxDistance: 96 })) {
+    if (o.id === w.id) continue;
+    const k = o.getDynamicProperty(MY_BED);
+    if (typeof k === "string") taken.add(k);
+  }
+  return taken;
+}
+/** Su cama: la que ya eligió (si sigue ahí) o la libre más cercana, a 32 bloques. */
+function myBed(w) {
+  scanBeds(w.dimension, w.location);
+  const mine = w.getDynamicProperty(MY_BED);
+  if (typeof mine === "string") {
+    const b = bedGet(mine, w.dimension);
+    if (b && dist(w.location, { x: b.foot.x + 0.5, y: b.foot.y, z: b.foot.z + 0.5 }) < 64) return b;
+    if (!b) w.setDynamicProperty(MY_BED, undefined);
+  }
+  const taken = takenBeds(w);
+  let best;
+  let bestD = 32;
+  for (const e of beds()) {
+    if (e[0] !== w.dimension.id || taken.has(bedKey(e))) continue;
+    const d = dist({ x: e[1] + 0.5, y: e[2], z: e[3] + 0.5 }, w.location);
+    if (d >= bestD) continue;
+    const info = bedInfo(e, w.dimension);
+    if (!info) continue;
+    best = info;
+    bestD = d;
+  }
+  if (best) {
+    // Como los aldeanos: la elige y se la queda.
+    w.setDynamicProperty(MY_BED, best.key);
+    particle(w.dimension, "minecraft:villager_happy", { x: best.foot.x + 0.5, y: best.foot.y + 1, z: best.foot.z + 0.5 });
+    const cfg = WAIFUS[w.typeId];
+    const owner = ownerOf(w);
+    if (cfg && owner && dist(owner.location, w.location) < 32) owner.sendMessage(`§d🛏 ${cfg.color}${cfg.name} §feligió una Cama Waifu como suya.`);
+  }
+  return best;
+}
+const bedWhy = new Map(); // waifu -> por qué no está en su cama (para /scriptevent waifus:camas)
+const bedRetry = new Map(); // waifu -> no intenta ir a la cama antes de este tick (la despertaron)
+/** Dónde se acuesta mamá (de lado, cabeza en la almohada) y dónde sus hijas, a cada lado. */
+function bedSpots(bed) {
+  const H = bed.h;
+  const yaw = (Math.atan2(-H.z, -H.x) * 180) / Math.PI; // acostada de lado, el cuerpo va hacia su derecha: la cabeza queda en la almohada
+  const r = (yaw * Math.PI) / 180;
+  const f = { x: -Math.sin(r), z: Math.cos(r) }; // hacia donde mira, acostada
+  const c = { x: bed.foot.x + 0.5, z: bed.foot.z + 0.5 };
+  const y = bed.foot.y + 0.5625;
+  return {
+    rot: { x: 0, y: yaw },
+    mom: { x: c.x - H.x * 0.45 - f.x * 0.1, y, z: c.z - H.z * 0.45 - f.z * 0.1 },
+    kids: [
+      { x: c.x + H.x * 0.12 + f.x * 0.26, y, z: c.z + H.z * 0.12 + f.z * 0.26 },
+      { x: c.x + H.x * 0.08 - f.x * 0.36, y, z: c.z + H.z * 0.08 - f.z * 0.36 },
+    ],
+  };
+}
+/** Sus hijas cerca (que no estén ocupadas en otra cosa). */
+function momKids(mom) {
+  return mom.dimension
+    .getEntities({ type: HIJA, location: mom.location, maxDistance: 16 })
+    .filter((k) => kidMom(k)?.id === mom.id && !kidScared.has(k.id) && !playerCarry.has(k.id) && !fetches.has(k.id) && !hiding.has(k.id))
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
+/** Se levanta de la cama. */
+function bedLeave(w) {
+  const st = bedState.get(w.id);
+  if (!bedState.delete(w.id)) return;
+  if (st?.sat && !isNight()) w.triggerEvent("waifus:sit"); // la habías sentado: vuelve a quedarse quieta
+  try {
+    if (w.getProperty("waifus:carga") === 4) w.setProperty("waifus:carga", 0);
+  } catch {
+    // ignorar
+  }
+  stopMove(w);
+  if (getState(w) === ST_SLEEP) wakeUp(w);
+  sleepPose.delete(w.id);
+  momHold(w, false);
+}
+
+/** Se acuesta (y suelta a sus hijas, que se acurrucan a su lado). */
+/** @param {any} owner */
+function lieDown(w, bed, owner, t) {
+  stopMove(w);
+  setRun(w, false);
+  for (const r of momRiders(w)) dropKid(r);
+  const sp = bedSpots(bed);
+  try {
+    w.teleport(sp.mom, { rotation: sp.rot });
+  } catch {
+    // ignorar
+  }
+  w.setProperty(STATE, ST_SLEEP);
+  busyUntil.set(w.id, t + 45);
+  sleepPose.set(w.id, { loc: { ...sp.mom }, rot: sp.rot });
+  sound(w.dimension, "dig.cloth", w.location, 0.8, 1);
+  const cfg = WAIFUS[w.typeId];
+  if (cfg && owner && dist(owner.location, w.location) < 24) owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name} §fse acostó en su cama... §7Zzz`);
+}
+
+/** Una vez por segundo. Como los aldeanos: de noche va a su cama y duerme hasta que amanece.
+ * Devuelve true si la cama decide qué hace (entonces no corre el campamento). */
+function bedTick(w, t) {
+  if (!isTamed(w) || !WAIFUS[w.typeId]) return false;
+  const st = bedState.get(w.id);
+  const owner = ownerOf(w);
+  const why = fishActive.has(w.id) ? "pescando" : seated.has(w.id) ? "en la mesa" : games.has(w.id) || fetchingMoms.has(w.id) ? "jugando con sus hijas" : campDanger(w) ? "hay peligro cerca" : "";
+  if (why) {
+    bedWhy.set(w.id, why);
+    if (st) {
+      bedLeave(w);
+      bedRetry.set(w.id, t + 200);
+    }
+    return false;
+  }
+  if (!isNight()) {
+    bedWhy.set(w.id, "es de día");
+    if (st) bedLeave(w);
+    return false;
+  }
+  if (!st) {
+    if ((bedRetry.get(w.id) ?? 0) > t) {
+      bedWhy.set(w.id, "la despertaron, vuelve en un rato");
+      return false;
+    }
+    const bed = myBed(w);
+    if (!bed) {
+      bedWhy.set(w.id, "no hay Cama Waifu libre a 32 bloques");
+      return false;
+    }
+    const sat = w.getProperty(SITTING) === true && w.getDynamicProperty(CAMP_PROP) !== true;
+    campRelease(w);
+    sleepUntil.delete(w.id);
+    restSleep.delete(w.id);
+    if (getState(w) === ST_SLEEP) {
+      w.setProperty(STATE, ST_IDLE);
+      busyUntil.set(w.id, 0);
+    }
+    if (w.getProperty(SITTING) === true) w.triggerEvent("waifus:stand");
+    momHold(w, true);
+    const kids = momKids(w);
+    bedState.set(w.id, { key: bed.key, phase: kids.length ? "junta" : "va", since: t, sat });
+    const cfg = WAIFUS[w.typeId];
+    if (owner && dist(owner.location, w.location) < 24) owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name}: §f${pick(kids.length ? BED_KIDS : BED_GO)}`);
+    bedWhy.set(w.id, "va a su cama");
+    return true;
+  }
+  const bed = bedGet(st.key, w.dimension);
+  if (!bed) {
+    bedLeave(w);
+    w.setDynamicProperty(MY_BED, undefined);
+    return false;
+  }
+  if (st.phase === "junta") {
+    // Espera (máx. 6 s) a que sus hijas lleguen a sus brazos.
+    if (momRiders(w).length >= momKids(w).length || t - st.since > 120) {
+      st.phase = "va";
+      st.since = t;
+    }
+    return true;
+  }
+  const sp = bedSpots(bed);
+  if (st.phase === "va") {
+    // Camina hasta la cama (con las niñas en brazos) y se sube; si no llega en 15 s, aparece en ella.
+    moveTo(w, sp.mom, 0.22, 30, 0.6);
+    if (Math.hypot(w.location.x - sp.mom.x, w.location.z - sp.mom.z) <= 1.0 || t - st.since > 300) {
+      lieDown(w, bed, owner, t);
+      st.phase = "duerme";
+      bedWhy.set(w.id, "durmiendo en su cama");
+    }
+    return true;
+  }
+  if (getState(w) !== ST_SLEEP) {
+    // Algo la despertó: se levanta y vuelve en un rato.
+    bedLeave(w);
+    bedRetry.set(w.id, t + 200);
+    return false;
+  }
+  busyUntil.set(w.id, t + 45);
+  heal(w, 4);
+  if (t % 1200 < 20) gainAff(w, 2);
+  particle(w.dimension, "waifu:zzz", { x: w.location.x, y: w.location.y + 0.9, z: w.location.z });
+  const camp = CAMP[w.typeId];
+  const cfg = WAIFUS[w.typeId];
+  if (owner && camp && cfg && Math.random() < 1 / 15 && dist(owner.location, w.location) < 16) {
+    owner.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name} §7(dormida): §f${pick(camp.sleep)}`);
+  }
+  // Abraza a su hija si está acostada a su lado.
+  const hug = momKids(w).some((k) => dist(k.location, w.location) < 2.5) ? 4 : 0;
+  try {
+    if (w.getProperty("waifus:carga") !== hug) w.setProperty("waifus:carga", hug);
+  } catch {
+    // ignorar
+  }
+  return true;
+}
+
+/** Hija dormida junto a mamá: en la cama, a su lado; si no, en el suelo junto a ella. */
+function kidSleepSpot(k, mom) {
+  const bs = bedState.get(mom.id);
+  if (bs?.phase !== "duerme") return undefined;
+  const bed = bedGet(bs.key, mom.dimension);
+  if (!bed) return undefined;
+  const sp = bedSpots(bed);
+  const idx = Math.max(0, momKids(mom).findIndex((x) => x.id === k.id));
+  return { loc: sp.kids[Math.min(idx, 1)], rot: sp.rot };
+}
+
+// --- Cargar a tu hija ----------------------------------------------------------------
+const physOk = new Set(); // niñas a las que ya se les revisó la física
+/** En brazos (sin gravedad) o en el suelo (física normal). Siempre se quita un grupo y luego se pone el otro. */
+function setArms(k, up) {
+  try {
+    k.triggerEvent(up ? "waifus:soltar_suelo" : "waifus:soltar_brazos");
+    k.triggerEvent(up ? "waifus:alzar" : "waifus:bajar");
+  } catch {
+    // ignorar
+  }
+}
+/** @type {Map<string, { pid: string, since: number }>} hija -> quién la carga */
+const playerCarry = new Map();
+const carryLast = new Map(); // hija -> tick en que la bajaron
+const carryWhines = new Map(); // hija -> { n, at } quejas seguidas
+const noCarryUntil = new Map(); // hija -> tick hasta el que mamá no deja que la cargues
+const HOLD_LINES = ["¡Wiii! ¡Papá me carga!", "¡Qué alto se ve todo desde aquí!", "*te abraza del cuello* ¡Jijiji!", "¡Más alto, más alto!"];
+const DOWN_LINES = ["¡Ya bájame, quiero jugar!", "¡Bájame, bájame! Ya me cansé de estar aquí arriba.", "*se baja de un saltito* ¡Gracias, papá!"];
+const WHINE_LINES = ["¡Nooo, ya no quiero! ¡Bájame!", "¡Papá, ya! *hace pucheros*", "¡Que noooo! *patalea*", "¡Déjame jugaaar! *se retuerce*"];
+const MOM_ANGRY = ["¡Ya basta! ¿No ves que la estás haciendo enojar? Ven, mi amor.", "¡Oye! Si dice que no, es no. Dámela.", "Hmph. Así no se trata a mi niña. Ven con mamá."];
+const NO_CARRY = ["¡No! ¡Quiero estar con mamá! *se esconde detrás de ella*", "*te saca la lengua* ¡Mamá dijo que no!"];
+
+/** @param {import("@minecraft/server").Entity} k @param {import("@minecraft/server").Player | undefined} p @param {boolean} tired se bajó sola */
+function putDown(k, p, tired) {
+  playerCarry.delete(k.id);
+  carryLast.set(k.id, now());
+  if (!k.isValid) return;
+  setArms(k, false);
+  try {
+    k.setProperty("waifus:pose", 0);
+  } catch {
+    // ignorar
+  }
+  if (p && p.isValid) {
+    const yaw = (p.getRotation().y * Math.PI) / 180;
+    const l = p.location;
+    const spot = standAt(p.dimension, l.x - Math.sin(yaw) * 0.9, l.y, l.z + Math.cos(yaw) * 0.9) ?? { x: l.x, y: l.y, z: l.z };
+    try {
+      k.teleport(spot, { facingLocation: l });
+    } catch {
+      // ignorar
+    }
+    if (tired) p.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f${pick(DOWN_LINES)}`);
+  }
+  kidFree(k, true);
+  if (k.getProperty("waifus:quieta") === 0) k.triggerEvent("waifus:jugar");
+  playAt.set(k.id, now() + 60);
+}
+
+/** Se quejó demasiado: mamá se enoja contigo y se la lleva. */
+function momTakesKid(k, p, t) {
+  noCarryUntil.set(k.id, t + 1200);
+  carryWhines.delete(k.id);
+  const l = k.location;
+  particle(k.dimension, "minecraft:villager_angry", { x: l.x, y: l.y + 1.2, z: l.z });
+  sound(k.dimension, "mob.villager.no", l, 0.8, 1.9);
+  const mom = kidMom(k);
+  if (!mom || !mom.isValid) {
+    p.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f${pick(WHINE_LINES)}`);
+    return;
+  }
+  const cfg = WAIFUS[mom.typeId];
+  gainAff(mom, -30);
+  particle(mom.dimension, "minecraft:villager_angry", { x: mom.location.x, y: mom.location.y + 2.2, z: mom.location.z });
+  sound(mom.dimension, "mob.wolf.growl", mom.location, 0.8, 1.3);
+  p.sendMessage(`${cfg.color}${cfg.name}: §c${pick(MOM_ANGRY)} §7(-30 de afecto)`);
+  p.onScreenDisplay.setActionBar(`${cfg.color}${cfg.name} §cse enojó contigo §7(-30 de afecto)`);
+  // Mamá va por ella y se la lleva en brazos (la niña no huye: quiere irse con mamá).
+  if (seated.has(mom.id)) unseat(mom);
+  if (momCanFetch(mom)) {
+    startChase(k, mom, undefined, t, false);
+    const f = fetches.get(k.id);
+    if (f) f.tiredAt = t;
+  }
+}
+
+/** Clic derecho a tu hija: la cargas (o la bajas si ya la cargabas). */
+function kidInteract(p, k) {
+  if (!k.isValid || !p.isValid) return;
+  const t = now();
+  const c = playerCarry.get(k.id);
+  if (c) {
+    if (c.pid === p.id) putDown(k, p, false);
+    return;
+  }
+  if (kidOwner(k)?.id !== p.id || kidScared.has(k.id)) return;
+  if ([...playerCarry.values()].some((x) => x.pid === p.id)) {
+    p.onScreenDisplay.setActionBar("§7Ya estás cargando a una de tus hijas.");
+    return;
+  }
+  if (t < (noCarryUntil.get(k.id) ?? 0)) {
+    p.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f${pick(NO_CARRY)}`);
+    return;
+  }
+  // ¿La vuelves a cargar menos de 3 s después de bajarla? Se queja.
+  let whine = false;
+  if (t - (carryLast.get(k.id) ?? -9999) < 60) {
+    const w = carryWhines.get(k.id);
+    const n = (w && t - w.at < 1200 ? w.n : 0) + 1;
+    carryWhines.set(k.id, { n, at: t });
+    whine = true;
+    if (n > 3) {
+      momTakesKid(k, p, t);
+      return;
+    }
+  }
+  // Deja lo que estaba haciendo.
+  endFetch(k.id, false);
+  leaveGame(k);
+  if (seated.has(k.id)) unseat(k);
+  lapKids.delete(k.id);
+  toLap.delete(k.id);
+  dropKid(k);
+  stopMove(k);
+  setQuieta(k, 0);
+  kidFree(k, false);
+  setArms(k, true);
+  try {
+    k.setProperty("waifus:pose", 4);
+  } catch {
+    // ignorar
+  }
+  playerCarry.set(k.id, { pid: p.id, since: t });
+  const l = k.location;
+  if (whine) {
+    particle(k.dimension, "minecraft:villager_angry", { x: l.x, y: l.y + 1.2, z: l.z });
+    sound(k.dimension, "mob.villager.no", l, 0.7, 2);
+    const n = carryWhines.get(k.id)?.n ?? 1;
+    p.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f${pick(WHINE_LINES)} §7(queja ${n}/3)`);
+  } else {
+    hearts(k, 3);
+    sound(k.dimension, "random.pop", l, 0.6, 1.8);
+    p.onScreenDisplay.setActionBar(`§d${kidName(k)}: §f${pick(HOLD_LINES)}`);
+  }
+}
+
+world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
+  if (ev.target.typeId !== HIJA) return;
+  if (ev.itemStack?.typeId === "minecraft:name_tag") return;
+  ev.cancel = true;
+  const p = ev.player;
+  const k = ev.target;
+  system.run(() => kidInteract(p, k));
+});
+
+// En tus brazos: va pegada a tu pecho, mirándote. A los 15 s se baja sola.
+system.runInterval(() => {
+  if (playerCarry.size === 0) return;
+  const t = now();
+  for (const [kid, c] of playerCarry) {
+    const k = world.getEntity(kid);
+    if (!k || !k.isValid) {
+      playerCarry.delete(kid);
+      continue;
+    }
+    const p = world.getAllPlayers().find((x) => x.id === c.pid);
+    if (!p || p.dimension.id !== k.dimension.id) {
+      putDown(k, undefined, false);
+      continue;
+    }
+    if (t - c.since >= 300) {
+      putDown(k, p, true);
+      continue;
+    }
+    const ry = p.getRotation().y;
+    const yaw = (ry * Math.PI) / 180;
+    const l = p.location;
+    try {
+      k.teleport({ x: l.x - Math.sin(yaw) * 0.42, y: l.y + 0.62, z: l.z + Math.cos(yaw) * 0.42 }, { rotation: { x: 0, y: ry + 180 } });
+    } catch {
+      // ignorar
+    }
+    if ((t - c.since) % 60 === 30) hearts(k, 1);
+  }
+}, 1);
+
+system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
+  /** @param {any} perm */
+  const front = (perm) => BED_FRONT[String(perm.getState("minecraft:cardinal_direction") ?? "north")] ?? BED_FRONT.north;
+  blockComponentRegistry.registerCustomComponent("waifus:cama", {
+    beforeOnPlayerPlace: (ev) => {
+      const perm = /** @type {any} */ (ev.permutationToPlace);
+      if (perm.getState("waifus:cabecera") === true) return;
+      const f = front(perm);
+      let head;
+      try {
+        head = ev.block.offset({ x: -f.x, y: 0, z: -f.z });
+      } catch {
+        head = undefined;
+      }
+      if (!head || !(head.isAir || PASSABLE.test(head.typeId))) {
+        ev.cancel = true;
+        const p = ev.player;
+        if (p) system.run(() => p.onScreenDisplay.setActionBar("§c🛏 No cabe: la cama ocupa 2 bloques (el de enfrente debe estar libre)."));
+      }
+    },
+    onPlace: ({ block }) => {
+      const perm = /** @type {any} */ (block.permutation);
+      if (perm.getState("waifus:cabecera") === true) return;
+      const f = front(perm);
+      const head = block.offset({ x: -f.x, y: 0, z: -f.z });
+      if (!head) return;
+      head.setPermutation(perm.withState("waifus:cabecera", true));
+      addBed(block.dimension.id, block.location, { x: -f.x, z: -f.z });
+    },
+    onPlayerBreak: ({ block, brokenBlockPermutation, dimension }) => {
+      const perm = /** @type {any} */ (brokenBlockPermutation);
+      const f = front(perm);
+      const isHead = perm.getState("waifus:cabecera") === true;
+      const other = isHead ? { x: block.x + f.x, y: block.y, z: block.z + f.z } : { x: block.x - f.x, y: block.y, z: block.z - f.z };
+      removeBed(dimension.id, isHead ? other : block.location);
+      try {
+        if (dimension.getBlock(other)?.typeId === "waifus:cama") dimension.runCommand(`setblock ${other.x} ${other.y} ${other.z} air destroy`);
+      } catch {
+        // ignorar
+      }
+    },
+    onPlayerInteract: ({ block, player }) => {
+      if (!player) return;
+      const perm = /** @type {any} */ (block.permutation);
+      const f = front(perm);
+      const foot = perm.getState("waifus:cabecera") === true ? { x: block.x + f.x, y: block.y, z: block.z + f.z } : block.location;
+      const key = `${block.dimension.id}|${foot.x}|${foot.y}|${foot.z}`;
+      if (!beds().some((e) => bedKey(e) === key)) addBed(block.dimension.id, foot, { x: -f.x, z: -f.z });
+      const who = [...bedState].find(([, s]) => s.key === key);
+      const w = who && world.getEntity(who[0]);
+      const cfg = w && WAIFUS[w.typeId];
+      player.onScreenDisplay.setActionBar(
+        cfg ? `§d🛏 Cama de ${cfg.color}${cfg.name}` : "§d🛏 Cama Waifu: §funa de tus waifus (a 32 bloques) la elegirá y de noche dormirá aquí sola, como los aldeanos (con sus hijas).",
+      );
+    },
+  });
+});
+
+// Prueba: /scriptevent waifus:quejas -> tu hija más cercana ya lleva 3 quejas: el próximo clic derecho hace que mamá se enoje.
+system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+  if (id !== "waifus:quejas" || !sourceEntity || sourceEntity.typeId !== "minecraft:player") return;
+  const p = /** @type {import("@minecraft/server").Player} */ (sourceEntity);
+  const k = p.dimension
+    .getEntities({ type: HIJA, location: p.location, maxDistance: 16 })
+    .filter((e) => kidOwner(e)?.id === p.id)
+    .sort((a, b) => dist(a.location, p.location) - dist(b.location, p.location))[0];
+  if (!k) return p.sendMessage("§e[Waifus] Acércate (16 bloques) a una de tus hijas.");
+  const t = now();
+  carryWhines.set(k.id, { n: 3, at: t });
+  carryLast.set(k.id, t + 1200); // cuenta como "recién bajada" durante un minuto
+  noCarryUntil.delete(k.id);
+  p.sendMessage("§d[Waifus] §f3 quejas puestas. Ahora haz clic derecho a la hija: mamá se enoja (-30 de afecto).");
+});
+
+// Prueba: /scriptevent waifus:camas -> camas que conocen y qué está haciendo cada waifu (y por qué no duerme).
+system.afterEvents.scriptEventReceive.subscribe(({ id, sourceEntity }) => {
+  if (id !== "waifus:camas" || !sourceEntity || sourceEntity.typeId !== "minecraft:player") return;
+  const p = /** @type {import("@minecraft/server").Player} */ (sourceEntity);
+  bedScanAt.clear();
+  scanBeds(p.dimension, p.location);
+  const near = beds().filter((e) => e[0] === p.dimension.id && dist({ x: e[1], y: e[2], z: e[3] }, p.location) < 48);
+  p.sendMessage(`§d🛏 [Waifus] Camas Waifu cerca: §f${near.length} §7| hora: ${world.getTimeOfDay()} (${isNight() ? "noche" : "día"})`);
+  for (const w of p.dimension.getEntities({ families: ["waifu"], location: p.location, maxDistance: 48 })) {
+    const cfg = WAIFUS[w.typeId];
+    if (!cfg || !isTamed(w)) continue;
+    const mine = w.getDynamicProperty(MY_BED);
+    const st = bedState.get(w.id);
+    p.sendMessage(`  ${cfg.color}${cfg.name}§f: ${st ? st.phase : bedWhy.get(w.id) ?? "—"} §7| cama: ${typeof mine === "string" ? mine.split("|").slice(1).join(" ") : "ninguna"}`);
+  }
+});
+
+// --- Las niñas no se caen al vacío -------------------------------------------------
+/** ¿Hay suelo firme a 2 bloques o menos debajo de (x, y, z)? */
+function groundNear(dim, x, y, z) {
+  for (let dy = 0; dy <= 2; dy++) {
+    try {
+      const b = dim.getBlock({ x: Math.floor(x), y: Math.floor(y) - 1 - dy, z: Math.floor(z) });
+      if (!b) return false;
+      if (/lava|fire|magma|cactus/.test(b.typeId)) return false;
+      if (solid(b) || (b.isLiquid && !/lava/.test(b.typeId))) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+const kidSafe = new Map(); // hija -> último lugar seguro donde estuvo parada
+system.runInterval(() => {
+  for (const id of ["overworld", "nether", "the_end"]) {
+    let kids;
+    try {
+      kids = world.getDimension(id).getEntities({ type: HIJA });
+    } catch {
+      continue;
+    }
+    for (const k of kids) {
+      try {
+        if (playerCarry.has(k.id) || ridingOn(k)) {
+          kidSafe.delete(k.id);
+          continue;
+        }
+        const l = k.location;
+        const safe = kidSafe.get(k.id);
+        if (k.isOnGround) {
+          const below = k.dimension.getBlock({ x: Math.floor(l.x), y: Math.floor(l.y - 0.1), z: Math.floor(l.z) });
+          if (below && !/lava|fire|magma|cactus/.test(below.typeId)) kidSafe.set(k.id, { x: l.x, y: l.y, z: l.z, dim: id });
+          continue;
+        }
+        // En el aire: si ya cayó más de 3 bloques (o va al vacío), la regresa.
+        const v = k.getVelocity();
+        const tooDeep = l.y < k.dimension.heightRange.min + 2;
+        if (safe && safe.dim === id && v.y < -0.2 && (safe.y - l.y > 3 || tooDeep)) {
+          k.clearVelocity();
+          k.teleport({ x: safe.x, y: safe.y, z: safe.z });
+          particle(k.dimension, "minecraft:heart_particle", { x: safe.x, y: safe.y + 1, z: safe.z });
+          sound(k.dimension, "random.pop", safe, 0.6, 1.6);
+        }
+      } catch {
+        // se descargó
+      }
+    }
+  }
+}, 2);
