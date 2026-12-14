@@ -4,6 +4,10 @@ Add-on para **Minecraft Bedrock** con 18 compañeras domables, cada una con sus 
 
 Página: https://maiguxd.github.io/waifus-addon/
 
+## Licencia
+
+© 2026 maiguxd (TikTok [@maigu.xd](https://www.tiktok.com/@maigu.xd)) — Todos los derechos reservados. Puedes usarlo gratis en tu juego, pero **no** redistribuirlo, venderlo ni publicarlo como propio. Si lo compartes, da crédito y enlaza la página oficial. Personajes de sus respectivos dueños; proyecto de fans sin fines de lucro. Ver [LICENSE](LICENSE).
+
 ## Descarga
 
 Baja el archivo `.mcaddon` desde [Releases](../../releases/latest) y ábrelo con doble clic: Minecraft importa los dos paquetes solo.

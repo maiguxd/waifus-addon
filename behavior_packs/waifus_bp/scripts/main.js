@@ -7880,3 +7880,17 @@ system.runInterval(() => {
     }
   }
 }, 2);
+
+// --- Marca de agua / créditos (Waifus Add-On © maiguxd, TikTok @maigu.xd) ----------
+world.afterEvents.playerSpawn.subscribe(({ initialSpawn }) => {
+  if (!initialSpawn) return;
+  // Sello oculto en el mundo: prueba de autoría si alguien resube el addon.
+  try {
+    if (!world.getDynamicProperty("waifus:autor")) {
+      world.setDynamicProperty("waifus:autor", "Waifus Add-On by maiguxd | TikTok @maigu.xd | github.com/maiguxd/waifus-addon");
+      world.setDynamicProperty("waifus:sello", Date.now());
+    }
+  } catch {
+    // ignorar
+  }
+});
