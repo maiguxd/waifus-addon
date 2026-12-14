@@ -3,7 +3,7 @@
 // Uso: node tools/empaquetar.mjs            (normal, sin ofuscar)
 //      node tools/empaquetar.mjs --ofuscar  (script ofuscado, opcional)
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync, existsSync } from "node:fs";
+import { renameSync, cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync, existsSync } from "node:fs";
 import { readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,6 +46,9 @@ mkdirSync(R("dist"), { recursive: true });
 for (const f of (existsSync(R("dist")) ? readdirSync(R("dist")) : [])) if (f.endsWith(".mcaddon")) rmSync(R(join("dist", f)));
 const out = R(`dist/Waifus_v${ver}.mcaddon`);
 const tar = process.env.SystemRoot ? join(process.env.SystemRoot, "System32", "tar.exe") : "tar";
-execFileSync(tar, ["-a", "-cf", out, "-C", work, "waifus_bp", "waifus_rp"], { stdio: "inherit" });
+// tar -a solo arma un zip si la extensión es .zip; se crea así y se renombra a .mcaddon.
+const zip = join(work, "waifus.zip");
+execFileSync(tar, ["-a", "-cf", zip, "-C", work, "waifus_bp", "waifus_rp"], { stdio: "inherit" });
+renameSync(zip, out);
 rmSync(work, { recursive: true, force: true });
 console.log(`\nListo: dist/Waifus_v${ver}.mcaddon`);
