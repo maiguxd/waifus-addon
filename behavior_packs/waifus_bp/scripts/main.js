@@ -3819,6 +3819,7 @@ function tickWaifu(w, t) {
     }
     if (!bedTick(w, t)) campTick(w, t);
     hungerTick(w, t);
+    witherShorten(w);
     affectionTick(w, t);
     jealousyTick(w, t);
   }
@@ -3837,7 +3838,9 @@ function tickWaifu(w, t) {
 
   if (busy || w.getProperty(SITTING) === true) return;
   const ability = ABILITIES[w.typeId];
-  if (ability) ability(w, findTarget(w));
+  const tgt = findTarget(w);
+  if (tgt && tgt.typeId === WITHER) witherReach(w, tgt);
+  if (ability) ability(w, tgt);
 }
 
 system.runInterval(() => {
@@ -7893,4 +7896,95 @@ world.afterEvents.playerSpawn.subscribe(({ initialSpawn }) => {
   } catch {
     // ignorar
   }
+});
+
+
+// ---------------------------------------------------------------------------
+// Contra el Wither: defensas, alcanzarlo cuando vuela y avisos.
+// ---------------------------------------------------------------------------
+const WITHER = "minecraft:wither";
+const WITHER_SRC = new Set([WITHER, "minecraft:wither_skull", "minecraft:wither_skull_dangerous"]);
+const MELEE_W = new Set(["waifus:raiden", "waifus:furina", "waifus:arlecchino", "waifus:hu_tao", "waifus:mavuika", "waifus:mualani", "waifus:power", "waifus:sandrone", "waifus:varesa", "waifus:zero_two"]);
+const WITHER_LINES = [
+  "¡Cuidado, es el Wither! Todas en guardia~",
+  "¡Ese monstruo otra vez! No te separes de mí.",
+  "¡El Wither! Yo te protejo, ¿sí?",
+  "Tranquilo, entre todas lo bajamos.",
+  "¡Ahí viene! ¡Prepárate!",
+];
+
+/** El daño del Wither (golpes, calaveras y explosiones) les llega a la mitad. */
+world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource, damage: dmg }) => {
+  if (!WAIFUS[hurtEntity.typeId] || dmg <= 0) return;
+  const src = damageSource.damagingEntity?.typeId;
+  const proj = damageSource.damagingProjectile?.typeId;
+  if (!(src && WITHER_SRC.has(src)) && !(proj && WITHER_SRC.has(proj))) return;
+  try {
+    const h = hurtEntity.getComponent("minecraft:health");
+    if (h && h.currentValue > 0) h.setCurrentValue(Math.min(h.effectiveMax, h.currentValue + dmg * 0.5));
+  } catch {
+    // ignorar
+  }
+});
+
+/** El efecto Wither les dura como mucho 3 segundos. @param {Entity} w */
+function witherShorten(w) {
+  try {
+    const eff = w.getEffect("wither");
+    if (!eff || eff.duration <= 60) return;
+    const amp = eff.amplifier;
+    w.removeEffect("wither");
+    w.addEffect("wither", 60, { amplifier: amp, showParticles: true });
+  } catch {
+    // ignorar
+  }
+}
+
+/** Si el Wither vuela por encima, las de cuerpo a cuerpo saltan a pegarle y las demás le lanzan un poder. @param {Entity} w @param {Entity} t */
+function witherReach(w, t) {
+  const dy = t.location.y - w.location.y;
+  if (dy < 2.2 || !cdReady(w, "wreach")) return;
+  const dx = t.location.x - w.location.x, dz = t.location.z - w.location.z;
+  const hd = Math.hypot(dx, dz);
+  if (MELEE_W.has(w.typeId) && dy <= 7 && hd <= 7) {
+    setCd(w, "wreach", 50);
+    const k = hd > 0.1 ? Math.min(hd, 6) * 0.16 / hd : 0;
+    try {
+      w.applyImpulse({ x: dx * k, y: Math.min(1.3, Math.max(0.6, 0.5 + dy * 0.11)), z: dz * k });
+    } catch {
+      // ignorar
+    }
+    sound(w.dimension, "random.swim", w.location, 0.6, 1.6);
+    later(w, 8, () => {
+      if (t.isValid && dist(chest(w), chest(t)) <= 4.5) damage(w, t, 14, EntityDamageCause.entityAttack);
+    });
+    return;
+  }
+  if (hd <= 20 && dy <= 16) {
+    setCd(w, "wreach", 40);
+    const fx = FX[w.typeId];
+    beam(w.dimension, front(w, 0.6), chest(t), fx ? "waifu:" + fx.cast : "minecraft:basic_crit_particle");
+    sound(w.dimension, "mob.blaze.shoot", w.location, 0.7, 1.5);
+    damage(w, t, 9, EntityDamageCause.magic);
+  }
+}
+
+/** Al aparecer el Wither, las waifus domadas cercanas avisan y se ponen en guardia. */
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  if (entity.typeId !== WITHER) return;
+  system.runTimeout(() => {
+    if (!entity.isValid) return;
+    const near = entity.dimension.getEntities({ location: entity.location, maxDistance: 64, families: ["waifu"] }).filter((w) => WAIFUS[w.typeId] && isTamed(w));
+    if (near.length === 0) return;
+    announce(entity, "§4§l⚠ ¡El Wither apareció!");
+    const told = new Set();
+    for (const w of near) {
+      markEnemy(w, entity);
+      const p = ownerOf(w);
+      if (!p || told.has(p.id + w.typeId) || told.size >= 3) continue;
+      told.add(p.id + w.typeId);
+      const cfg = WAIFUS[w.typeId];
+      p.sendMessage(`${cfg.color}${cfg.name}: §f${pick(WITHER_LINES)}`);
+    }
+  }, 10);
 });

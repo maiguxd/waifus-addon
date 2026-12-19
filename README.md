@@ -12,7 +12,7 @@ Página: https://maiguxd.github.io/waifus-addon/
 
 Baja el archivo `.mcaddon` desde [Releases](../../releases/latest) y ábrelo con doble clic: Minecraft importa los dos paquetes solo.
 
-- Versión: 3.10.11
+- Versión: 3.10.12
 - Requiere Minecraft Bedrock 1.21.90 o más nuevo
 - No necesita experimentos
 
@@ -25,6 +25,7 @@ Baja el archivo `.mcaddon` desde [Releases](../../releases/latest) y ábrelo con
 - Celos y parejas de mejores amigas.
 - Pesca juntos: dales una caña, se sientan a pescar contigo, compiten y se persiguen de broma.
 - Tiempo en familia: hijas (las casadas, menos Megumin y Kurumi), mesa, sillas, platos y Cama Waifu. Mamá cuida, carga y busca a sus hijas; juegan a las escondidas; de noche duermen abrazadas. Clic derecho a tu hija para cargarla.
+- Contra el Wither: reciben la mitad de su daño, el efecto Wither les dura poco, saltan o le lanzan un rayo cuando vuela, y avisan cuando aparece.
 - Accesorios 3D animados (alas de Rias, cuernos de Zero Two, etc.).
 
 ## Comandos para probar

@@ -424,6 +424,10 @@
             "damage_multiplier": 0.5
           },
           {
+            "cause": "wither",
+            "damage_multiplier": 0.4
+          },
+          {
             "cause": "all",
             "damage_multiplier": 0.8
           }

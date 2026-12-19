@@ -234,6 +234,7 @@ function behaviorEntity(w) {
         },
         { cause: "sonic_boom", damage_multiplier: 0.4 },
         { on_damage: { filters: { test: "is_family", subject: "other", value: "warden" } }, damage_multiplier: 0.5 },
+        { cause: "wither", damage_multiplier: 0.4 },
         { cause: "all", damage_multiplier: w.armor },
       ],
     },
