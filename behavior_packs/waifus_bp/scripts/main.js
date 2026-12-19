@@ -334,7 +334,14 @@ function findTarget(w) {
     excludeFamilies: ["warden"],
     closest: 1,
   });
-  return near[0];
+  if (near[0]) return near[0];
+  // Jefes: los ven desde 30 bloques.
+  for (const type of BOSSES) {
+    if (type === "minecraft:warden") continue;
+    const b = w.dimension.getEntities({ type, location: w.location, maxDistance: BOSS_RANGE, closest: 1 })[0];
+    if (b) return b;
+  }
+  return undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -3840,6 +3847,7 @@ function tickWaifu(w, t) {
   const ability = ABILITIES[w.typeId];
   const tgt = findTarget(w);
   if (tgt && tgt.typeId === WITHER) witherReach(w, tgt);
+  if (tgt && RANGED_W.has(w.typeId) && isBoss(tgt)) bossShot(w, tgt);
   if (ability) ability(w, tgt);
 }
 
@@ -7988,3 +7996,35 @@ world.afterEvents.entitySpawn.subscribe(({ entity }) => {
     }
   }, 10);
 });
+
+// ---------------------------------------------------------------------------
+// Contra jefes, las que atacan de lejos disparan hasta 30 bloques (el disparo normal llega a 11).
+// ---------------------------------------------------------------------------
+const BOSS_RANGE = 30;
+const RANGED_W = new Set(["waifus:megumin", "waifus:citlali", "waifus:columbina", "waifus:ganyu", "waifus:kurumi", "waifus:mona", "waifus:rias", "waifus:yae_miko"]);
+
+/** @param {Entity} w @param {Entity} t */
+function bossShot(w, t) {
+  const d = dist(w.location, t.location);
+  if (d <= 11 || d > BOSS_RANGE || !cdReady(w, "jefe")) return;
+  setCd(w, "jefe", 30);
+  const to = { x: t.location.x, y: t.location.y + 1.5, z: t.location.z };
+  const from = { x: w.location.x, y: w.location.y + 1.4, z: w.location.z };
+  const v = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+  const len = Math.hypot(v.x, v.y, v.z) || 1;
+  try {
+    w.setRotation({ x: 0, y: (Math.atan2(-v.x, v.z) * 180) / Math.PI });
+  } catch {
+    // ignorar
+  }
+  const start = { x: from.x + (v.x / len) * 0.8, y: from.y + (v.y / len) * 0.8, z: from.z + (v.z / len) * 0.8 };
+  try {
+    const shot = w.dimension.spawnEntity(DISPARO, start);
+    const proj = shot.getComponent("minecraft:projectile");
+    if (!proj) return shot.remove();
+    proj.owner = w;
+    proj.shoot({ x: (v.x / len) * 2.2, y: (v.y / len) * 2.2, z: (v.z / len) * 2.2 });
+  } catch {
+    // ignorar
+  }
+}
